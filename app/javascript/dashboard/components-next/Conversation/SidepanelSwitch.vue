@@ -1,4 +1,5 @@
 <script setup>
+import ConversationAPI from 'dashboard/api/conversations';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ButtonGroup from 'dashboard/components-next/buttonGroup/ButtonGroup.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -57,18 +58,13 @@ useKeyboardEvents(keyboardEvents);
 // HAPPSEA: poll Bridge for AI status so the dot reflects live state
 const currentChat = useMapGetter('getSelectedChat');
 const aiActive = ref(true);
-const bridgeUrl = window.chatwootConfig?.happsea_bridge_url || '';
-const bridgeToken = window.chatwootConfig?.happsea_bridge_token || '';
+const aiControlEnabled = !!window.chatwootConfig?.happseaAiControlEnabled;
 
 async function fetchAIStatus(convId) {
-  if (!bridgeUrl || !convId) return;
+  if (!aiControlEnabled || !convId) return;
   try {
-    const headers = bridgeToken ? { Authorization: `Bearer ${bridgeToken}` } : {};
-    const res = await fetch(`${bridgeUrl}/api/conversations/${convId}/status`, { headers });
-    if (res.ok) {
-      const data = await res.json();
-      aiActive.value = data.ai_active;
-    }
+    const { data } = await ConversationAPI.getAiStatus(convId);
+    aiActive.value = data.ai_active;
   } catch { /* silent */ }
 }
 
@@ -105,7 +101,7 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer); });
       />
       <!-- AI status dot: amber = paused, hidden when active -->
       <span
-        v-if="bridgeUrl && !aiActive"
+        v-if="aiControlEnabled && !aiActive"
         class="absolute top-0 ltr:right-0 rtl:left-0 size-2 rounded-full bg-n-amber-9 ring-1 ring-n-solid-2 pointer-events-none"
       />
     </div>

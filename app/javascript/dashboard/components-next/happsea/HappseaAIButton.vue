@@ -4,7 +4,7 @@
  * Shows "Pausar IA" when the AI is active, "Reanudar IA" when paused.
  */
 import { ref, watch, onMounted, onUnmounted } from 'vue';
-import { useStore } from 'vuex';
+import ConversationAPI from 'dashboard/api/conversations';
 
 const props = defineProps({
   conversationId: {
@@ -13,62 +13,27 @@ const props = defineProps({
   },
 });
 
-const store = useStore();
-const bridgeUrl = window.chatwootConfig?.happsea_bridge_url || '';
-const bridgeToken = window.chatwootConfig?.happsea_bridge_token || '';
-
-function getCurrentAgentId() {
-  try {
-    return store.getters['auth/getCurrentUser']?.id || null;
-  } catch {
-    return null;
-  }
-}
+const aiControlEnabled = !!window.chatwootConfig?.happseaAiControlEnabled;
 
 const aiActive = ref(true);
 const loading = ref(false);
 
-function authHeaders() {
-  const h = { 'Content-Type': 'application/json' };
-  if (bridgeToken) h['Authorization'] = `Bearer ${bridgeToken}`;
-  return h;
-}
-
 async function fetchStatus(convId) {
-  if (!bridgeUrl || !convId) return;
+  if (!aiControlEnabled || !convId) return;
   try {
-    const res = await fetch(
-      `${bridgeUrl}/api/conversations/${convId}/status`,
-      { headers: authHeaders() }
-    );
-    if (res.ok) {
-      const data = await res.json();
-      aiActive.value = data.ai_active;
-    }
+    const { data } = await ConversationAPI.getAiStatus(convId);
+    aiActive.value = data.ai_active;
   } catch { /* silent */ }
 }
 
 async function toggle() {
-  if (!bridgeUrl || loading.value) return;
+  if (!aiControlEnabled || loading.value) return;
   loading.value = true;
-  const action = aiActive.value ? 'pause' : 'resume';
   try {
-    const body = {};
-    // When pausing, include the current agent's ID so the Bridge can
-    // auto-assign the conversation to the agent taking over.
-    if (action === 'pause') {
-      const agentId = getCurrentAgentId();
-      if (agentId) body.agent_id = agentId;
-    }
-    const res = await fetch(
-      `${bridgeUrl}/api/conversations/${props.conversationId}/${action}`,
-      {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify(body),
-      }
-    );
-    if (res.ok) aiActive.value = !aiActive.value;
+    // The proxy attaches the acting agent so the Bridge can auto-assign on pause.
+    if (aiActive.value) await ConversationAPI.pauseAi(props.conversationId);
+    else await ConversationAPI.resumeAi(props.conversationId);
+    aiActive.value = !aiActive.value;
   } catch { /* silent */ } finally {
     loading.value = false;
   }
@@ -90,7 +55,7 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer); });
 
 <template>
   <button
-    v-if="bridgeUrl"
+    v-if="aiControlEnabled"
     :disabled="loading"
     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
     :class="aiActive
