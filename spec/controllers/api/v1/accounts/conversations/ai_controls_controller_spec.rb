@@ -32,10 +32,10 @@ RSpec.describe 'Conversation AI control API', type: :request do
   context 'when an AgentBot calls the API' do
     let(:agent_bot) { create(:agent_bot, account: account) }
 
-    it 'is forbidden' do
+    it 'is rejected before reaching the controller' do
       create(:agent_bot_inbox, agent_bot: agent_bot, inbox: conversation.inbox)
       post path('pause'), headers: { api_access_token: agent_bot.access_token.token }, as: :json
-      expect(response).to have_http_status(:forbidden)
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 

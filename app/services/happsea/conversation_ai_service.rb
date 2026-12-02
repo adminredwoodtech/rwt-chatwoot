@@ -25,27 +25,47 @@ class Happsea::ConversationAiService
   private
 
   def request(method, action, body = nil)
-    base = ENV.fetch('HAPPSEA_BRIDGE_INTERNAL_URL', '').chomp('/')
-    token = ENV.fetch('HAPPSEA_BRIDGE_API_TOKEN', '')
-    raise Unavailable, 'Bridge is not configured' if base.blank? || token.blank?
-
-    uri = URI("#{base}/api/conversations/#{@conversation.display_id}/#{action}")
-    message = method == :post ? Net::HTTP::Post.new(uri) : Net::HTTP::Get.new(uri)
-    message['Authorization'] = "Bearer #{token}"
-    message['Content-Type'] = 'application/json'
-    message['X-Happsea-Actor'] = "chatwoot:#{@actor.id}"
-    message.body = body.to_json if body
-    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https', open_timeout: 5, read_timeout: 15) do |http|
-      http.request(message)
-    end
+    uri = bridge_uri(action)
+    response = perform(build_message(method, uri, body), uri)
     raise Unavailable, "Bridge returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
+    parse_body(response)
+  rescue JSON::ParserError, IOError, SystemCallError, Timeout::Error, SocketError, URI::InvalidURIError,
+         Net::ProtocolError, Net::HTTPBadResponse, OpenSSL::SSL::SSLError => e
+    raise Unavailable, "Bridge unavailable (#{e.class.name})"
+  end
+
+  def bridge_uri(action)
+    base = ENV.fetch('HAPPSEA_BRIDGE_INTERNAL_URL', '').chomp('/')
+    raise Unavailable, 'Bridge is not configured' if base.blank? || bridge_token.blank?
+
+    URI("#{base}/api/conversations/#{@conversation.display_id}/#{action}")
+  end
+
+  def bridge_token
+    ENV.fetch('HAPPSEA_BRIDGE_API_TOKEN', '')
+  end
+
+  def build_message(method, uri, body)
+    klass = method == :post ? Net::HTTP::Post : Net::HTTP::Get
+    klass.new(uri).tap do |message|
+      message['Authorization'] = "Bearer #{bridge_token}"
+      message['Content-Type'] = 'application/json'
+      message['X-Happsea-Actor'] = "chatwoot:#{@actor.id}"
+      message.body = body.to_json if body
+    end
+  end
+
+  def perform(message, uri)
+    Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https', open_timeout: 5, read_timeout: 15) do |http|
+      http.request(message)
+    end
+  end
+
+  def parse_body(response)
     parsed = JSON.parse(response.body.presence || '{}')
     raise Unavailable, 'Bridge returned an unexpected body' unless parsed.is_a?(Hash)
 
     parsed
-  rescue JSON::ParserError, IOError, SystemCallError, Timeout::Error, SocketError, URI::InvalidURIError,
-         Net::ProtocolError, Net::HTTPBadResponse, OpenSSL::SSL::SSLError => e
-    raise Unavailable, "Bridge unavailable (#{e.class.name})"
   end
 end

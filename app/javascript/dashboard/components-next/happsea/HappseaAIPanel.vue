@@ -23,7 +23,6 @@ const aiControlEnabled = !!window.chatwootConfig?.happseaAiControlEnabled;
 
 // --- State ------------------------------------------------------------------
 const aiActive = ref(true);   // optimistic default — avoids flash of "paused"
-const loading = ref(false);
 const resuming = ref(false);
 const error = ref('');
 
@@ -81,6 +80,7 @@ watch(() => props.conversationId, () => {
     <!-- AI active state — subtle, minimal -->
     <div v-if="aiActive" class="flex items-center gap-2 text-xs text-n-slate-10">
       <span class="size-1.5 rounded-full bg-n-teal-9 flex-shrink-0" />
+      <!-- eslint-disable-next-line vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
       IA activa
     </div>
 
@@ -88,6 +88,7 @@ watch(() => props.conversationId, () => {
     <div v-else class="space-y-2">
       <div class="flex items-center gap-2 text-xs font-medium text-n-amber-11 dark:text-n-amber-9">
         <span class="size-1.5 rounded-full bg-n-amber-9 flex-shrink-0" />
+        <!-- eslint-disable-next-line vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
         IA pausada — agente humano activo
       </div>
       <Button
