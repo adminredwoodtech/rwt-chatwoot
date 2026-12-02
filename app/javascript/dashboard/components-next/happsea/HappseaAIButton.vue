@@ -30,9 +30,12 @@ async function toggle() {
   if (!aiControlEnabled || loading.value) return;
   loading.value = true;
   try {
-    // The proxy attaches the acting agent so the Bridge can auto-assign on pause.
-    if (aiActive.value) await ConversationAPI.pauseAi(props.conversationId);
-    else await ConversationAPI.resumeAi(props.conversationId);
+    // The proxy attaches the acting agent so the Bridge can auto-assign.
+    if (aiActive.value) {
+      await ConversationAPI.pauseAi(props.conversationId);
+    } else {
+      await ConversationAPI.resumeAi(props.conversationId);
+    }
     aiActive.value = !aiActive.value;
   } catch { /* silent */ } finally {
     loading.value = false;

@@ -7,7 +7,6 @@ RSpec.describe 'Conversation AI control API', type: :request do
   let(:service) { instance_double(Happsea::ConversationAiService) }
 
   before do
-    create(:inbox_member, inbox: conversation.inbox, user: agent)
     allow(Happsea::ConversationAiService).to receive(:new).and_return(service)
   end
 
@@ -21,24 +20,53 @@ RSpec.describe 'Conversation AI control API', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
-  it 'returns only ai_active for status' do
-    allow(service).to receive(:status).and_return({ 'ai_active' => false, 'secret' => 'x' })
-    get path, headers: agent.create_new_auth_token, as: :json
-    expect(response.parsed_body).to eq({ 'ai_active' => false })
+  context 'when the agent has no access to the conversation inbox' do
+    it 'refuses status and pause' do
+      get path, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      post path('pause'), headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
   end
 
-  it 'pauses and resumes through the service' do
-    allow(service).to receive(:pause).and_return({})
-    allow(service).to receive(:resume).and_return({})
-    post path('pause'), headers: agent.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:no_content)
-    post path('resume'), headers: agent.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:no_content)
+  context 'when an AgentBot calls the API' do
+    let(:agent_bot) { create(:agent_bot, account: account) }
+
+    it 'is forbidden' do
+      create(:agent_bot_inbox, agent_bot: agent_bot, inbox: conversation.inbox)
+      post path('pause'), headers: { api_access_token: agent_bot.access_token.token }, as: :json
+      expect(response).to have_http_status(:forbidden)
+    end
   end
 
-  it 'returns bad gateway when the bridge is unavailable' do
-    allow(service).to receive(:status).and_raise(Happsea::ConversationAiService::Unavailable)
-    get path, headers: agent.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:bad_gateway)
+  context 'when the agent can see the conversation' do
+    before { create(:inbox_member, inbox: conversation.inbox, user: agent) }
+
+    it 'returns only ai_active for status' do
+      allow(service).to receive(:status).and_return({ 'ai_active' => false, 'secret' => 'x' })
+      get path, headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body).to eq({ 'ai_active' => false })
+    end
+
+    it 'builds the service for the current user and pauses/resumes' do
+      allow(service).to receive(:pause).and_return({})
+      allow(service).to receive(:resume).and_return({})
+      post path('pause'), headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:no_content)
+      post path('resume'), headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:no_content)
+      expect(Happsea::ConversationAiService).to have_received(:new)
+        .with(conversation: conversation, actor: agent).twice
+    end
+
+    it 'returns bad gateway when the bridge is unavailable' do
+      %i[status pause resume].each { |m| allow(service).to receive(m).and_raise(Happsea::ConversationAiService::Unavailable) }
+      get path, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:bad_gateway)
+      post path('pause'), headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:bad_gateway)
+      post path('resume'), headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:bad_gateway)
+    end
   end
 end

@@ -102,7 +102,9 @@ jobs:
             spec/services/whatsapp/incoming_message_whatsapp_cloud_service_spec.rb \
             spec/services/whatsapp/incoming_message_whatsapp_cloud_service_identity_spec.rb \
             spec/controllers/microsoft/callbacks_controller_spec.rb \
-            spec/controllers/google/callbacks_controller_spec.rb
+            spec/controllers/google/callbacks_controller_spec.rb \
+            spec/controllers/api/v1/accounts/conversations/ai_controls_controller_spec.rb \
+            spec/services/happsea/conversation_ai_service_spec.rb
 
       - name: Run the full RSpec suite
         if: github.event_name == 'workflow_dispatch' && inputs.full_suite

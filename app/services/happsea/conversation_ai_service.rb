@@ -40,8 +40,12 @@ class Happsea::ConversationAiService
     end
     raise Unavailable, "Bridge returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
-    JSON.parse(response.body.presence || '{}')
-  rescue JSON::ParserError, IOError, SystemCallError, Timeout::Error, SocketError, URI::InvalidURIError => e
+    parsed = JSON.parse(response.body.presence || '{}')
+    raise Unavailable, 'Bridge returned an unexpected body' unless parsed.is_a?(Hash)
+
+    parsed
+  rescue JSON::ParserError, IOError, SystemCallError, Timeout::Error, SocketError, URI::InvalidURIError,
+         Net::ProtocolError, Net::HTTPBadResponse, OpenSSL::SSL::SSLError => e
     raise Unavailable, "Bridge unavailable (#{e.class.name})"
   end
 end
