@@ -23,7 +23,9 @@ async function fetchStatus(convId) {
   try {
     const { data } = await ConversationAPI.getAiStatus(convId);
     aiActive.value = data.ai_active;
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 }
 
 async function toggle() {
@@ -37,7 +39,9 @@ async function toggle() {
       await ConversationAPI.resumeAi(props.conversationId);
     }
     aiActive.value = !aiActive.value;
-  } catch { /* silent */ } finally {
+  } catch {
+    /* silent */
+  } finally {
     loading.value = false;
   }
 }
@@ -51,9 +55,18 @@ function startPolling(convId) {
   pollTimer = setInterval(() => fetchStatus(convId), 8000);
 }
 
-watch(() => props.conversationId, id => { if (id) startPolling(id); });
-onMounted(() => { if (props.conversationId) startPolling(props.conversationId); });
-onUnmounted(() => { if (pollTimer) clearInterval(pollTimer); });
+watch(
+  () => props.conversationId,
+  id => {
+    if (id) startPolling(id);
+  }
+);
+onMounted(() => {
+  if (props.conversationId) startPolling(props.conversationId);
+});
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer);
+});
 </script>
 
 <template>
@@ -61,15 +74,17 @@ onUnmounted(() => { if (pollTimer) clearInterval(pollTimer); });
     v-if="aiControlEnabled"
     :disabled="loading"
     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
-    :class="aiActive
-      ? 'bg-n-alpha-1 border-n-weak text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-11'
-      : 'bg-n-amber-3 border-n-amber-7 text-n-amber-11 hover:bg-n-amber-4 dark:bg-n-amber-9/20 dark:border-n-amber-7 dark:text-n-amber-9'"
+    :class="
+      aiActive
+        ? 'bg-n-alpha-1 border-n-weak text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-11'
+        : 'bg-n-amber-3 border-n-amber-7 text-n-amber-11 hover:bg-n-amber-4 dark:bg-n-amber-9/20 dark:border-n-amber-7 dark:text-n-amber-9'
+    "
     @click="toggle"
   >
     <span
       class="size-1.5 rounded-full flex-shrink-0 transition-colors"
       :class="aiActive ? 'bg-n-teal-9' : 'bg-n-amber-9'"
     />
-    <span>{{ loading ? '…' : (aiActive ? 'Pausar IA' : 'Reanudar IA') }}</span>
+    <span>{{ loading ? '…' : aiActive ? 'Pausar IA' : 'Reanudar IA' }}</span>
   </button>
 </template>

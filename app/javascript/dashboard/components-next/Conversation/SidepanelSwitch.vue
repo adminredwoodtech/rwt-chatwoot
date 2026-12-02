@@ -65,7 +65,9 @@ async function fetchAIStatus(convId) {
   try {
     const { data } = await ConversationAPI.getAiStatus(convId);
     aiActive.value = data.ai_active;
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 }
 
 let pollTimer = null;
@@ -76,9 +78,19 @@ function startPolling(convId) {
   pollTimer = setInterval(() => fetchAIStatus(convId), 8000);
 }
 
-watch(() => currentChat.value?.id, id => { if (id) startPolling(id); }, { immediate: true });
-onMounted(() => { if (currentChat.value?.id) startPolling(currentChat.value.id); });
-onUnmounted(() => { if (pollTimer) clearInterval(pollTimer); });
+watch(
+  () => currentChat.value?.id,
+  id => {
+    if (id) startPolling(id);
+  },
+  { immediate: true }
+);
+onMounted(() => {
+  if (currentChat.value?.id) startPolling(currentChat.value.id);
+});
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer);
+});
 </script>
 
 <template>

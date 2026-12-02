@@ -22,7 +22,7 @@ const props = defineProps({
 const aiControlEnabled = !!window.chatwootConfig?.happseaAiControlEnabled;
 
 // --- State ------------------------------------------------------------------
-const aiActive = ref(true);   // optimistic default — avoids flash of "paused"
+const aiActive = ref(true); // optimistic default — avoids flash of "paused"
 const resuming = ref(false);
 const error = ref('');
 
@@ -68,28 +68,36 @@ onMounted(startPolling);
 onUnmounted(stopPolling);
 
 // Re-fetch immediately when the conversation changes
-watch(() => props.conversationId, () => {
-  aiActive.value = true; // reset while loading
-  fetchStatus();
-});
+watch(
+  () => props.conversationId,
+  () => {
+    aiActive.value = true; // reset while loading
+    fetchStatus();
+  }
+);
 </script>
 
 <template>
   <!-- Only render if the bridge is configured -->
   <div v-if="aiControlEnabled" class="px-3 py-2.5 border-t border-n-weak">
     <!-- AI active state — subtle, minimal -->
-    <div v-if="aiActive" class="flex items-center gap-2 text-xs text-n-slate-10">
+    <div
+      v-if="aiActive"
+      class="flex items-center gap-2 text-xs text-n-slate-10"
+    >
       <span class="size-1.5 rounded-full bg-n-teal-9 flex-shrink-0" />
       <!-- eslint-disable-next-line vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
-      IA activa
+      <span>IA activa</span>
     </div>
 
     <!-- AI paused state — prominent, actionable -->
     <div v-else class="space-y-2">
-      <div class="flex items-center gap-2 text-xs font-medium text-n-amber-11 dark:text-n-amber-9">
+      <div
+        class="flex items-center gap-2 text-xs font-medium text-n-amber-11 dark:text-n-amber-9"
+      >
         <span class="size-1.5 rounded-full bg-n-amber-9 flex-shrink-0" />
         <!-- eslint-disable-next-line vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
-        IA pausada — agente humano activo
+        <span>IA pausada — agente humano activo</span>
       </div>
       <Button
         sm
