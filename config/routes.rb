@@ -131,6 +131,10 @@ Rails.application.routes.draw do
             end
             scope module: :conversations do
               resources :agent_reviews, only: [:index, :create]
+              resource :ai_control, only: [:show] do
+                post :pause
+                post :resume
+              end
               resources :messages, only: [:index, :create, :destroy, :update] do
                 member do
                   post :translate

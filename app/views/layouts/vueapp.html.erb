@@ -61,8 +61,7 @@
         selectedLocale: '<%= I18n.locale %>',
         adminFeaturesEnabled: <%= ADMIN_FEATURES_ENABLED.to_json %>,
         // HAPPSEA: Bridge connection for AI-status panel
-        happsea_bridge_url: '<%= ENV.fetch('HAPPSEA_BRIDGE_URL', '') %>',
-        happsea_bridge_token: '<%= ENV.fetch('HAPPSEA_BRIDGE_API_TOKEN', '') %>'
+        happseaAiControlEnabled: <%= (ENV['HAPPSEA_BRIDGE_API_TOKEN'].present? && ENV['HAPPSEA_BRIDGE_INTERNAL_URL'].present?).to_json %>
       }
       window.globalConfig = <%= raw @global_config.to_json %>
       window.browserConfig = {
