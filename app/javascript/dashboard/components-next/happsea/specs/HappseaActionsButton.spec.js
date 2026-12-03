@@ -20,10 +20,7 @@ const open = async () => {
     global: {
       stubs: {
         teleport: true,
-        NextButton: {
-          props: ['label'],
-          template: '<button>{{ label }}</button>',
-        },
+        NextButton: { template: '<button><slot /></button>' },
       },
     },
   });
@@ -52,6 +49,15 @@ describe('HappseaActionsButton', () => {
       props: { conversationId: 7 },
     });
     expect(wrapper.find('button').exists()).toBe(false);
+  });
+
+  it('closes on a click outside the panel, not on one inside it', async () => {
+    const wrapper = await open();
+    await wrapper.find('iframe').trigger('click');
+    expect(wrapper.find('iframe').exists()).toBe(true);
+    await wrapper.find('[role="dialog"]').trigger('click');
+    expect(wrapper.find('iframe').exists()).toBe(false);
+    wrapper.unmount();
   });
 
   it('hands the draft to the composer and closes', async () => {
