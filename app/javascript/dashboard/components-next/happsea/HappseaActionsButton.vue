@@ -10,6 +10,7 @@ import { useAlert } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import {
   hubActionsUrl,
+  hubOrigin,
   readHubAction,
   toEditorMarkdown,
 } from 'shared/helpers/hubActions';
@@ -22,11 +23,14 @@ const emit = defineEmits(['insert']);
 // HappSea's agents work in Spanish; like "Pausar IA", this copy is not translated.
 const COPY = {
   button: '⚡ Acciones',
+  icon: '⚡',
+  label: 'Acciones',
   close: 'Cerrar acciones',
   missingFiles: 'No se pudieron adjuntar todos los archivos.',
 };
 
 const hubUrl = window.chatwootConfig?.happseaHubUrl;
+const enabled = hubOrigin(hubUrl) !== null;
 const store = useStore();
 const open = ref(false);
 const frame = ref(null);
@@ -62,12 +66,20 @@ watch(
 </script>
 
 <template>
-  <template v-if="hubUrl">
-    <NextButton :label="COPY.button" slate faded sm @click="open = true" />
+  <template v-if="enabled">
+    <!-- Only the bolt on phones, where the reply bar is tight. -->
+    <NextButton :aria-label="COPY.button" slate faded sm @click="open = true">
+      <span>{{ COPY.icon }}</span>
+      <span class="hidden md:inline">{{ COPY.label }}</span>
+    </NextButton>
     <Teleport to="body">
       <div
         v-if="open"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="COPY.button"
         class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50"
+        @click.self="close"
       >
         <iframe
           ref="frame"
