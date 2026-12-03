@@ -12,10 +12,11 @@ import VideoCallButton from '../VideoCallButton.vue';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { mapGetters } from 'vuex';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import HappseaActionsButton from 'dashboard/components-next/happsea/HappseaActionsButton.vue';
 
 export default {
   name: 'ReplyBottomPanel',
-  components: { NextButton, FileUpload, VideoCallButton },
+  components: { NextButton, FileUpload, VideoCallButton, HappseaActionsButton },
   mixins: [inboxMixin],
   props: {
     isNote: {
@@ -133,6 +134,7 @@ export default {
     'selectWhatsappTemplate',
     'selectContentTemplate',
     'toggleQuotedReply',
+    'insertDraft',
   ],
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
@@ -343,6 +345,11 @@ export default {
         @click="toggleAudioRecorderPlayPause"
       />
       <!-- HAPPSEA: Signature button hidden - agents don't use email signatures -->
+      <HappseaActionsButton
+        v-if="!isOnPrivateNote"
+        :conversation-id="conversationId"
+        @insert="$emit('insertDraft', $event)"
+      />
 
       <NextButton
         v-if="showQuotedReplyToggle"
