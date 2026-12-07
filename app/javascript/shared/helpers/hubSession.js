@@ -12,7 +12,7 @@ export function rememberHubChannel() {
   }
 }
 
-export function notifyHub(type) {
+export function notifyHub(type, details = {}) {
   const hub = window.chatwootConfig?.happseaHubUrl;
   if (!hub || window.parent === window) return;
   let channel;
@@ -21,7 +21,15 @@ export function notifyHub(type) {
   } catch (_) {
     /* no channel */
   }
-  window.parent.postMessage({ type, channel }, new URL(hub).origin);
+  window.parent.postMessage({ ...details, type, channel }, new URL(hub).origin);
+}
+
+let conversationOpen = false;
+
+// The Hub hides its own bar while a conversation fills a phone screen.
+export function reportConversation(open) {
+  conversationOpen = open;
+  notifyHub('happsea:conversation', { open });
 }
 
 export function startHubSession() {
@@ -35,6 +43,8 @@ export function startHubSession() {
       event.data?.type === 'happsea:probe'
     ) {
       notifyHub('happsea:ready');
+      // The Hub assumes none is open until told otherwise.
+      if (conversationOpen) reportConversation(true);
     }
   };
   window.addEventListener('message', listener);

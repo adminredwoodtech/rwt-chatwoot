@@ -21,7 +21,12 @@ import inboxMixin, { INBOX_FEATURES } from 'shared/mixins/inboxMixin';
 // utils
 import { emitter } from 'shared/helpers/mitt';
 import { getTypingUsersText } from '../../../helper/commons';
-import { stickToBottom } from 'shared/helpers/mobileViewport';
+import {
+  stickToBottom,
+  countNewMessages,
+  isOwnMessage,
+} from 'shared/helpers/mobileViewport';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
 import { calculateScrollTop } from './helpers/scrollTopCalculationHelper';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import {
@@ -70,6 +75,7 @@ export default {
 
     return {
       isPopOutReplyBox,
+      isCompact: useCompactComposer(),
       captainTasksEnabled,
       getLabelSuggestions,
       isLabelSuggestionFeatureEnabled,
@@ -79,6 +85,10 @@ export default {
   data() {
     return {
       isLoadingPrevious: true,
+      isAtBottom: true,
+      // HappSea's agents work in Spanish; this phone copy is not translated.
+      jumpLabel: 'Ir al último mensaje',
+      lastSeenId: 0,
       heightBeforeLoad: null,
       conversationPanel: null,
       hasUserScrolled: false,
@@ -89,6 +99,17 @@ export default {
   },
 
   computed: {
+    showJumpToLatest() {
+      return this.isCompact && !this.isAtBottom;
+    },
+    newMessageCount() {
+      if (!this.lastSeenId) return 0;
+      return countNewMessages(
+        this.getMessages,
+        this.lastSeenId,
+        this.currentUserId
+      );
+    },
     ...mapGetters({
       currentChat: 'getSelectedChat',
       currentUserId: 'getCurrentUserID',
@@ -255,6 +276,7 @@ export default {
       this.fetchAllAttachmentsFromCurrentChat();
       this.fetchSuggestions();
       this.messageSentSinceOpened = false;
+      this.onAtBottomChange(true);
     },
   },
 
@@ -326,8 +348,28 @@ export default {
     removeBusListeners() {
       emitter.off(BUS_EVENTS.SCROLL_TO_MESSAGE, this.onScrollToMessage);
     },
+    onAtBottomChange(isAtBottom) {
+      this.isAtBottom = isAtBottom;
+      // What is below this id when the reader scrolls up is new to them.
+      this.lastSeenId = isAtBottom
+        ? 0
+        : Math.max(0, ...this.getMessages.map(message => message.id || 0));
+    },
+    jumpToLatest() {
+      this.conversationPanel.scrollTo({
+        top: this.conversationPanel.scrollHeight,
+        behavior: 'smooth',
+      });
+    },
     onScrollToMessage({ messageId = '' } = {}) {
+      // HAPPSEA: on phones a new message does not pull away someone reading
+      // further up; the jump button counts it instead.
+      const staysPut =
+        !messageId &&
+        this.showJumpToLatest &&
+        !isOwnMessage(this.getMessages.at(-1), this.currentUserId);
       this.$nextTick(() => {
+        if (staysPut) return;
         const messageElement = document.getElementById('message' + messageId);
         if (messageElement) {
           this.isProgrammaticScroll = true;
@@ -344,7 +386,11 @@ export default {
       this.setScrollParams();
       this.conversationPanel.addEventListener('scroll', this.handleScroll);
       // HAPPSEA: the keyboard and the growing composer resize this list.
-      this.stopStickToBottom = stickToBottom(this.conversationPanel);
+      this.stopStickToBottom = stickToBottom(
+        this.conversationPanel,
+        window,
+        this.onAtBottomChange
+      );
       this.$nextTick(() => this.scrollToBottom());
       this.isLoadingPrevious = false;
     },
@@ -509,6 +555,22 @@ export default {
         'bg-n-surface-1': !isPopOutReplyBox,
       }"
     >
+      <button
+        v-if="showJumpToLatest"
+        type="button"
+        class="absolute -top-14 right-3 z-10 flex size-11 items-center justify-center rounded-full border border-n-weak bg-n-solid-2 p-0 text-n-slate-12 shadow-md"
+        data-test="jump-to-latest"
+        :aria-label="jumpLabel"
+        @click="jumpToLatest"
+      >
+        <span class="i-lucide-arrow-down size-5" />
+        <span
+          v-if="newMessageCount"
+          class="absolute -right-1 -top-1 min-w-5 rounded-full bg-n-brand px-1 text-xs font-medium leading-5 text-white"
+        >
+          {{ newMessageCount }}
+        </span>
+      </button>
       <div
         v-if="isAnyoneTyping"
         class="absolute flex items-center w-full h-0 -top-7"

@@ -1,6 +1,7 @@
 <script>
 import { defineAsyncComponent, ref, computed } from 'vue';
-import { startHubSession } from 'shared/helpers/hubSession';
+import { startHubSession, reportConversation } from 'shared/helpers/hubSession';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
 import { startMobileViewport } from 'shared/helpers/mobileViewport';
 import { loadAccountData } from 'dashboard/helper/loadAccountData';
 
@@ -54,6 +55,7 @@ export default {
       accountId,
       upgradePageRef,
       windowWidth,
+      isCompact: useCompactComposer(),
       hasActiveCall: computed(() => callsStore.hasActiveCall),
       hasIncomingCall: computed(() => callsStore.hasIncomingCall),
     };
@@ -79,6 +81,10 @@ export default {
         return true;
       }
     },
+    // HAPPSEA: a conversation is filling a phone screen.
+    isPhoneConversation() {
+      return this.isCompact && !!this.$route.params.conversation_id;
+    },
     isSmallScreen() {
       return this.windowWidth < wootConstants.SMALL_SCREEN_BREAKPOINT;
     },
@@ -101,6 +107,12 @@ export default {
     },
   },
   watch: {
+    isPhoneConversation: {
+      handler(open) {
+        reportConversation(open);
+      },
+      immediate: true,
+    },
     isSmallScreen: {
       handler() {
         const { LAYOUT_TYPES } = wootConstants;
