@@ -144,3 +144,87 @@ describe('ReplyBox send hotkey', () => {
     expect(sendLabel()).not.toBe('Send (↵)');
   });
 });
+
+// HAPPSEA: the single-row phone composer.
+describe('ReplyBox on a phone', () => {
+  let wrapper;
+
+  beforeEach(() => {
+    send.mockClear();
+    // jsdom has no layout; the editor measures it to keep the cursor in view.
+    const rect = { top: 0, bottom: 0, left: 0, right: 0 };
+    [Range.prototype, Text.prototype].forEach(proto => {
+      proto.getClientRects = () => [rect];
+      proto.getBoundingClientRect = () => rect;
+    });
+    window.matchMedia = () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+  });
+  afterEach(() => {
+    wrapper.unmount();
+    delete window.matchMedia;
+  });
+
+  const mountPhone = async () => {
+    wrapper = shallowMount(ReplyBox, {
+      attachTo: document.body,
+      global: {
+        plugins: [buildStore({})],
+        stubs: { Transition: false, WootMessageEditor: false, Editor: false },
+        mocks: { $route: { params: {}, name: '' } },
+      },
+    });
+    await flushPromises();
+    return wrapper.element.parentElement.querySelector('.ProseMirror');
+  };
+
+  it('has no mode tabs and a one-line placeholder', async () => {
+    const editor = await mountPhone();
+    expect(wrapper.findComponent({ name: 'ReplyTopPanel' }).exists()).toBe(
+      false
+    );
+    expect(editor.querySelector('[data-placeholder]').dataset.placeholder).toBe(
+      'Escribe un mensaje…'
+    );
+  });
+
+  it('breaks the line on Enter instead of sending', async () => {
+    const editor = await mountPhone();
+    editor.dispatchEvent(new FocusEvent('focus'));
+    wrapper
+      .findComponent({ name: 'Editor' })
+      .vm.$emit('update:modelValue', 'Hola');
+    await flushPromises();
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 13,
+      bubbles: true,
+      cancelable: true,
+    });
+    editor.dispatchEvent(event);
+    await flushPromises();
+
+    expect(send).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+    expect(editor.querySelectorAll('p')).toHaveLength(1);
+    expect(editor.querySelector('br')).not.toBeNull();
+  });
+
+  it('shows a note chip that goes back to reply', async () => {
+    await mountPhone();
+    wrapper
+      .findComponent({ name: 'ReplyBottomPanel' })
+      .vm.$emit('togglePrivateNote');
+    await flushPromises();
+    expect(wrapper.find('.private-note-chip').text()).toContain('Nota privada');
+    expect(wrapper.find('.reply-box').classes()).toContain('is-private');
+
+    await wrapper.find('.private-note-chip button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.private-note-chip').exists()).toBe(false);
+  });
+});

@@ -14,6 +14,22 @@ import { mapGetters } from 'vuex';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import HappseaActionsButton from 'dashboard/components-next/happsea/HappseaActionsButton.vue';
 
+// HappSea's agents work in Spanish; this phone copy is not translated.
+const COMPACT_COPY = {
+  more: 'Más opciones',
+  attach: 'Adjuntar archivo',
+  emoji: 'Emoji',
+  template: 'Plantilla WhatsApp',
+  note: 'Nota privada',
+  reply: 'Volver a Responder',
+  quote: 'Citar correo anterior',
+  article: 'Insertar artículo',
+  record: 'Grabar audio',
+  cancelRecording: 'Cancelar audio',
+  send: 'Enviar',
+  saveNote: 'Guardar nota',
+};
+
 export default {
   name: 'ReplyBottomPanel',
   components: { NextButton, FileUpload, VideoCallButton, HappseaActionsButton },
@@ -98,7 +114,6 @@ export default {
       type: Number,
       required: true,
     },
-    // eslint-disable-next-line vue/no-unused-properties
     message: {
       type: String,
       default: '',
@@ -127,6 +142,15 @@ export default {
       type: Boolean,
       default: false,
     },
+    // HAPPSEA: the single-row phone composer.
+    compact: {
+      type: Boolean,
+      default: false,
+    },
+    canTogglePrivateNote: {
+      type: Boolean,
+      default: true,
+    },
   },
   emits: [
     'replaceText',
@@ -135,6 +159,7 @@ export default {
     'selectContentTemplate',
     'toggleQuotedReply',
     'insertDraft',
+    'togglePrivateNote',
   ],
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
@@ -172,6 +197,8 @@ export default {
   data() {
     return {
       ALLOWED_FILE_TYPES,
+      compactCopy: COMPACT_COPY,
+      showSheet: false,
     };
   },
   computed: {
@@ -266,6 +293,58 @@ export default {
     isFetchingAppIntegrations() {
       return this.uiFlags.isFetching;
     },
+    // The mic takes the send button's place while there is nothing to send.
+    showMicInsteadOfSend() {
+      return (
+        this.showAudioRecorderButton &&
+        !this.isRecordingAudio &&
+        this.isSendDisabled &&
+        !this.message.trim()
+      );
+    },
+    sheetItems() {
+      const copy = this.compactCopy;
+      return [
+        !this.isEditorDisabled && {
+          key: 'emoji',
+          label: copy.emoji,
+          icon: 'i-ph-smiley',
+          run: () => this.toggleEmojiPicker(),
+        },
+        this.enableWhatsAppTemplates && {
+          key: 'whatsapp-template',
+          label: copy.template,
+          icon: 'i-ph-whatsapp-logo',
+          run: () => this.$emit('selectWhatsappTemplate'),
+        },
+        this.enableContentTemplates && {
+          key: 'content-template',
+          label: copy.template,
+          icon: 'i-ph-whatsapp-logo',
+          run: () => this.$emit('selectContentTemplate'),
+        },
+        this.canTogglePrivateNote && {
+          key: 'private-note',
+          label: this.isOnPrivateNote ? copy.reply : copy.note,
+          icon: this.isOnPrivateNote
+            ? 'i-ph-arrow-bend-up-left'
+            : 'i-ph-lock-simple',
+          run: () => this.$emit('togglePrivateNote'),
+        },
+        this.showQuotedReplyToggle && {
+          key: 'quote',
+          label: copy.quote,
+          icon: 'i-ph-quotes',
+          run: () => this.$emit('toggleQuotedReply'),
+        },
+        this.enableInsertArticleInReply && {
+          key: 'article',
+          label: copy.article,
+          icon: 'i-ph-article-ny-times',
+          run: () => this.toggleInsertArticle(),
+        },
+      ].filter(Boolean);
+    },
     quotedReplyToggleTooltip() {
       return this.quotedReplyEnabled
         ? this.$t('CONVERSATION.REPLYBOX.QUOTED_REPLY.DISABLE_TOOLTIP')
@@ -276,6 +355,21 @@ export default {
     ActiveStorage.start();
   },
   methods: {
+    openSheet() {
+      // Close the keyboard so the sheet is not covered by it.
+      document.activeElement?.blur();
+      this.showSheet = true;
+    },
+    runSheetItem(item) {
+      this.showSheet = false;
+      item.run();
+    },
+    closeSheetAfterPicker() {
+      // After the tap has opened the file picker.
+      setTimeout(() => {
+        this.showSheet = false;
+      });
+    },
     toggleMessageSignature() {
       this.setSignatureFlagForInbox(this.channelType, !this.sendWithSignature);
     },
@@ -290,7 +384,126 @@ export default {
 </script>
 
 <template>
-  <div class="flex justify-between p-3" :class="wrapClass">
+  <div v-if="compact" class="contents">
+    <button
+      type="button"
+      class="composer-button col-start-1 row-start-1 text-n-slate-11"
+      data-test="composer-more"
+      :aria-label="compactCopy.more"
+      :aria-expanded="showSheet"
+      @click="openSheet"
+    >
+      <span class="i-ph-plus size-6" />
+    </button>
+    <div class="col-start-3 row-start-1 flex items-center gap-1">
+      <template v-if="isRecordingAudio">
+        <button
+          type="button"
+          class="composer-button text-n-slate-11"
+          :aria-label="compactCopy.cancelRecording"
+          @click="toggleAudioRecorder"
+        >
+          <span class="i-ph-trash size-6" />
+        </button>
+        <button
+          v-if="showAudioPlayStopButton"
+          type="button"
+          class="composer-button flex-col text-n-slate-12"
+          @click="toggleAudioRecorderPlayPause"
+        >
+          <span class="size-5" :class="audioRecorderPlayStopIcon" />
+          <span class="text-[0.625rem] leading-3">
+            {{ recordingAudioDurationText }}
+          </span>
+        </button>
+      </template>
+      <HappseaActionsButton
+        v-else-if="!isOnPrivateNote"
+        compact
+        :conversation-id="conversationId"
+        @insert="$emit('insertDraft', $event)"
+      />
+      <button
+        v-if="showMicInsteadOfSend"
+        type="button"
+        class="composer-button text-n-slate-11"
+        data-test="composer-mic"
+        :aria-label="compactCopy.record"
+        @click="toggleAudioRecorder"
+      >
+        <span class="i-ph-microphone size-6" />
+      </button>
+      <button
+        v-else
+        type="button"
+        class="composer-button text-white"
+        data-test="composer-send"
+        :class="[
+          isSendDisabled
+            ? 'bg-n-slate-7 cursor-not-allowed'
+            : isNote
+              ? 'bg-[#d97706]'
+              : 'bg-n-brand',
+        ]"
+        :disabled="isSendDisabled"
+        :aria-label="isNote ? compactCopy.saveNote : compactCopy.send"
+        @mousedown.prevent
+        @click="onSend"
+      >
+        <span class="i-ph-paper-plane-right-fill size-5" />
+      </button>
+    </div>
+    <!-- v-show: the file input must outlive the sheet while the picker is open. -->
+    <Teleport to="body">
+      <div
+        v-show="showSheet"
+        class="fixed inset-0 z-[9999] flex items-end bg-modal-backdrop-light dark:bg-modal-backdrop-dark"
+        data-test="composer-sheet"
+        @click.self="showSheet = false"
+      >
+        <div
+          role="dialog"
+          :aria-label="compactCopy.more"
+          class="w-full rounded-t-2xl bg-n-solid-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-n-slate-12"
+        >
+          <FileUpload
+            v-if="showAttachButton"
+            ref="uploadRef"
+            class="composer-sheet__upload"
+            input-id="conversationAttachment"
+            :size="4096 * 4096"
+            :accept="allowedFileTypes"
+            :multiple="enableMultipleFileUpload"
+            :drop="false"
+            :drop-directory="false"
+            :data="{
+              direct_upload_url: '/rails/active_storage/direct_uploads',
+              direct_upload: true,
+            }"
+            @input-file="onFileUpload"
+            @click="closeSheetAfterPicker"
+          >
+            <span class="composer-sheet__item">
+              <span class="i-ph-paperclip size-6" />
+              {{ compactCopy.attach }}
+            </span>
+          </FileUpload>
+          <button
+            v-for="item in sheetItems"
+            :key="item.key"
+            type="button"
+            class="composer-sheet__item"
+            :data-test="`composer-${item.key}`"
+            @click="runSheetItem(item)"
+          >
+            <span class="size-6" :class="item.icon" />
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
+    </Teleport>
+  </div>
+  <div v-else class="flex justify-between p-3" :class="wrapClass">
     <div class="left-wrap">
       <NextButton
         v-if="!isEditorDisabled"
@@ -429,6 +642,18 @@ export default {
 
 .right-wrap {
   @apply flex;
+}
+
+.composer-button {
+  @apply flex size-11 flex-shrink-0 items-center justify-center rounded-full p-0;
+}
+
+.composer-sheet__item {
+  @apply flex w-full min-h-[3.25rem] items-center gap-3 px-5 text-base text-left text-n-slate-12;
+}
+
+.composer-sheet__upload {
+  @apply block w-full text-left;
 }
 
 ::v-deep .file-uploads {

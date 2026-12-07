@@ -1,6 +1,7 @@
 <script>
 import { defineAsyncComponent, ref, computed } from 'vue';
 import { startHubSession } from 'shared/helpers/hubSession';
+import { startMobileViewport } from 'shared/helpers/mobileViewport';
 import { loadAccountData } from 'dashboard/helper/loadAccountData';
 
 import NextSidebar from 'next/sidebar/Sidebar.vue';
@@ -118,11 +119,13 @@ export default {
   },
   mounted() {
     this.stopHubSession = startHubSession();
+    this.stopMobileViewport = startMobileViewport();
     // HAPPSEA: the hidden sidebar is what normally loads this data.
     if (this.isHappseaEmbedded) loadAccountData(this.$store);
   },
   beforeUnmount() {
     this.stopHubSession?.();
+    this.stopMobileViewport?.();
   },
   methods: {
     toggleMobileSidebar() {
