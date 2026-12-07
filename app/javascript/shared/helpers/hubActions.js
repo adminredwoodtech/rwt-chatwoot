@@ -37,3 +37,11 @@ export function readHubAction(event, { frame, hubUrl, conversationId }) {
 // No lookbehind: Safari before 16.4 cannot parse it.
 export const toEditorMarkdown = text =>
   text.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1**$2**');
+
+// HappSea's agents work in Spanish; like the button, this copy is not translated.
+export const REPLACE_DRAFT_COPY = {
+  title: 'Reemplazar el texto actual?',
+  description: 'Lo que hay escrito en la respuesta se perderá.',
+  confirm: 'Reemplazar',
+  cancel: 'Cancelar',
+};

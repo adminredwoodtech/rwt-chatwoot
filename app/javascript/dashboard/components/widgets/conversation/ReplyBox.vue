@@ -61,6 +61,7 @@ import { emitter } from 'shared/helpers/mitt';
 const EmojiInput = defineAsyncComponent(
   () => import('shared/components/emoji/EmojiInput.vue')
 );
+import { REPLACE_DRAFT_COPY } from 'shared/helpers/hubActions';
 
 export default {
   components: {
@@ -116,6 +117,7 @@ export default {
   },
   data() {
     return {
+      replaceDraftCopy: REPLACE_DRAFT_COPY,
       message: '',
       inReplyTo: {},
       isFocused: false,
@@ -931,8 +933,23 @@ export default {
       }, 100);
     },
     // HAPPSEA: a draft prepared in the Hub's quick actions; the agent edits and sends it.
-    insertHubDraft({ text, files }) {
-      this.message = [this.message.trim(), text].filter(Boolean).join('\n\n');
+    // It replaces the composer, never appends to it; typed text is only lost on a yes.
+    async insertHubDraft({ text, files }) {
+      // A composer holding only the signature counts as empty.
+      const typed = this.isPrivate
+        ? this.message
+        : removeSignature(
+            this.message,
+            this.messageSignature,
+            getEffectiveChannelType(this.channelType, this.inbox?.medium || '')
+          );
+      if (
+        typed.trim() &&
+        !(await this.$refs.replaceDraftDialog.showConfirmation())
+      ) {
+        return;
+      }
+      this.message = this.toggleSignatureForDraft(text);
       files.forEach(file =>
         this.onFileUpload({
           name: file.name,
@@ -1455,6 +1472,14 @@ export default {
       @close="hideContentTemplatesModal"
       @on-send="onSendContentTemplateReply"
       @cancel="hideContentTemplatesModal"
+    />
+
+    <woot-confirm-modal
+      ref="replaceDraftDialog"
+      :title="replaceDraftCopy.title"
+      :description="replaceDraftCopy.description"
+      :confirm-label="replaceDraftCopy.confirm"
+      :cancel-label="replaceDraftCopy.cancel"
     />
 
     <woot-confirm-modal
