@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useTrack } from 'dashboard/composables';
 import keyboardEventListenerMixins from 'shared/mixins/keyboardEventListenerMixins';
+import { isImeComposing } from 'shared/helpers/KeyboardHelpers';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 import ReplyToMessage from './ReplyToMessage.vue';
@@ -663,7 +664,7 @@ export default {
         },
         Enter: {
           action: e => {
-            if (this.isAValidEvent('enter')) {
+            if (!isImeComposing(e) && this.isAValidEvent('enter')) {
               this.onSendReply();
               e.preventDefault();
             }
@@ -1350,6 +1351,7 @@ export default {
           allow-signature
           :channel-type="channelType"
           :medium="inbox.medium"
+          sends-messages
           @typing-off="onTypingOff"
           @typing-on="onTypingOn"
           @focus="onFocus"

@@ -116,6 +116,7 @@ class User < ApplicationRecord
   # rubocop:enable Rails/HasManyOrHasOneDependent
 
   before_validation :set_password_and_uid, on: :create
+  before_create :set_default_send_hotkey
   after_destroy :remove_macros
 
   scope :order_by_full_name, -> { order('lower(name) ASC') }
@@ -212,6 +213,11 @@ class User < ApplicationRecord
   end
 
   private
+
+  # Enter sends the message. Saved on the record so it does not depend on the frontend fallback.
+  def set_default_send_hotkey
+    self.ui_settings = { 'editor_message_key' => 'enter', 'enter_to_send_enabled' => true }.merge(ui_settings.to_h)
+  end
 
   def remove_macros
     macros.personal.destroy_all

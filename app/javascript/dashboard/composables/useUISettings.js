@@ -13,6 +13,9 @@ export const DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER = Object.freeze([
   { name: 'shopify_orders' },
 ]);
 
+// Send hotkey for agents who never picked one: 'enter' | 'cmd_enter'.
+export const DEFAULT_EDITOR_MESSAGE_KEY = 'enter';
+
 export const DEFAULT_CONTACT_SIDEBAR_ITEMS_ORDER = Object.freeze([
   { name: 'contact_attributes' },
   { name: 'contact_labels' },
@@ -125,10 +128,14 @@ const isEditorHotKeyEnabled = (key, uiSettings) => {
     editor_message_key: editorMessageKey,
     enter_to_send_enabled: enterToSendEnabled,
   } = uiSettings.value || {};
-  if (!editorMessageKey) {
-    return key === (enterToSendEnabled ? 'enter' : 'cmd_enter');
+  if (editorMessageKey) {
+    return editorMessageKey === key;
   }
-  return editorMessageKey === key;
+  // Legacy flag: only an explicit `false` opts out of the default.
+  if (enterToSendEnabled === false) {
+    return key === 'cmd_enter';
+  }
+  return key === DEFAULT_EDITOR_MESSAGE_KEY;
 };
 
 /**
