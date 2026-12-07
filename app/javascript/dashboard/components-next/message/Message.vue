@@ -540,7 +540,7 @@ provideMessageContext({
           'w-full': variant === MESSAGE_VARIANTS.EMAIL,
         },
       ]"
-      class="gap-x-2"
+      class="gap-x-2 message-grid"
       :style="{
         gridTemplateAreas: gridTemplate,
       }"
@@ -548,12 +548,12 @@ provideMessageContext({
       <div
         v-if="!shouldGroupWithNext && shouldShowAvatar"
         v-tooltip.left-end="avatarTooltip"
-        class="[grid-area:avatar] flex items-end"
+        class="[grid-area:avatar] flex items-end message-avatar"
       >
         <Avatar v-bind="avatarInfo" :size="24" />
       </div>
       <div
-        class="[grid-area:bubble] flex"
+        class="[grid-area:bubble] flex message-slot"
         :class="{
           'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,
           'ltr:mr-8 rtl:ml-8': orientation === ORIENTATION.LEFT,
@@ -588,6 +588,29 @@ provideMessageContext({
 </template>
 
 <style lang="scss">
+// HAPPSEA: on phones no sender avatar, and bubbles up to 85% wide.
+@media (max-width: 768px), (pointer: coarse) {
+  .message-bubble-container {
+    .message-avatar {
+      display: none;
+    }
+
+    .message-grid:not(.w-full) {
+      max-width: 85%;
+      grid-template-areas: 'bubble' 'meta' !important;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .message-slot {
+      margin-inline: 0;
+    }
+
+    [data-bubble-name='text'] {
+      padding: 0.5rem 0.75rem;
+    }
+  }
+}
+
 .group-with-next + .message-bubble-container {
   .left-bubble {
     @apply ltr:rounded-tl-sm rtl:rounded-tr-sm;

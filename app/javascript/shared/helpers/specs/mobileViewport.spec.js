@@ -1,7 +1,10 @@
 import {
   keyboardOpen,
+  hubUnread,
   startMobileViewport,
   stickToBottom,
+  countNewMessages,
+  isOwnMessage,
 } from '../mobileViewport';
 
 const HUB = 'https://hub.example.com';
@@ -112,5 +115,47 @@ describe('stickToBottom', () => {
     const { list, resize } = setup(false);
     resize();
     expect(list.scrollTop).toBe(500);
+  });
+});
+
+describe('what the jump button counts', () => {
+  const messages = [
+    { id: 1, message_type: 0 },
+    { id: 2, message_type: 0 },
+    { id: 3, message_type: 2 },
+    { id: 4, message_type: 1, sender: { id: 9 } },
+    { id: 5, message_type: 1, sender: { id: 7 } },
+  ];
+
+  it('counts what others sent after the reader scrolled up', () => {
+    expect(countNewMessages(messages, 1, 7)).toBe(2);
+    expect(countNewMessages(messages, 5, 7)).toBe(0);
+  });
+
+  it('knows a message the agent is sending as their own', () => {
+    expect(isOwnMessage({ status: 'progress' }, 7)).toBe(true);
+    expect(isOwnMessage({ message_type: 0, sender: { id: 7 } }, 7)).toBe(false);
+  });
+});
+
+describe('Hub unread notices', () => {
+  it('takes the dot from the Hub only', () => {
+    let listener;
+    const parent = {};
+    const stop = startMobileViewport({
+      parent,
+      chatwootConfig: { happseaHubUrl: HUB },
+      addEventListener: (_, callback) => {
+        listener = callback;
+      },
+      removeEventListener: () => {},
+    });
+    const data = { type: 'happsea:hub-unread', unread: true };
+    listener({ origin: 'https://evil.example.com', source: parent, data });
+    expect(hubUnread.value).toBe(false);
+    listener({ origin: HUB, source: parent, data });
+    expect(hubUnread.value).toBe(true);
+    stop();
+    expect(hubUnread.value).toBe(false);
   });
 });

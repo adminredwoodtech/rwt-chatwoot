@@ -16,7 +16,7 @@ import { useI18n } from 'vue-i18n';
 import HappseaAIButton from 'dashboard/components-next/happsea/HappseaAIButton.vue';
 import HappseaReportButton from 'dashboard/components-next/happsea/HappseaReportButton.vue';
 import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
-import { keyboardOpen } from 'shared/helpers/mobileViewport';
+import HappseaMobileHeader from 'dashboard/components-next/happsea/HappseaMobileHeader.vue';
 
 const props = defineProps({
   chat: {
@@ -29,18 +29,9 @@ const props = defineProps({
   },
 });
 
-// HappSea's agents work in Spanish; this phone copy is not translated.
-const STATUS_LABELS = {
-  open: 'Abierta',
-  resolved: 'Resuelta',
-  pending: 'Pendiente',
-  snoozed: 'Pospuesta',
-};
-
 const { t } = useI18n();
+// HAPPSEA: phones get their own one-row header.
 const isCompact = useCompactComposer();
-// With the keyboard up the header is one line: name and status.
-const isMinimal = computed(() => isCompact.value && keyboardOpen.value);
 const store = useStore();
 const route = useRoute();
 const conversationHeader = ref(null);
@@ -108,12 +99,18 @@ const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
 </script>
 
 <template>
+  <HappseaMobileHeader
+    v-if="isCompact"
+    :chat="currentChat"
+    :contact="currentContact"
+    :inbox="inbox"
+    :back-url="backButtonUrl"
+    :show-back-button="showBackButton"
+  />
   <div
+    v-else
     ref="conversationHeader"
-    class="flex gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3"
-    :class="
-      isMinimal ? 'flex-row py-1 h-12' : 'flex-col pt-3 pb-2 h-24 xl:h-12'
-    "
+    class="flex flex-col gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 h-24 xl:h-12"
   >
     <div
       class="flex items-center justify-start w-full xl:w-auto max-w-full min-w-0 xl:flex-1"
@@ -122,7 +119,6 @@ const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
         v-if="showBackButton"
         :back-url="backButtonUrl"
         class="ltr:mr-2 rtl:ml-2"
-        :class="{ 'min-h-11 min-w-11': isCompact }"
       />
       <Avatar
         :name="currentContact.name"
@@ -151,7 +147,6 @@ const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
         </div>
 
         <div
-          v-if="!isMinimal"
           class="flex items-center gap-2 overflow-hidden text-xs conversation--header--actions text-ellipsis whitespace-nowrap"
         >
           <InboxName v-if="hasMultipleInboxes" :inbox="inbox" class="!mx-0" />
@@ -161,11 +156,7 @@ const hasSlaPolicyId = computed(() => props.chat?.sla_policy_id);
         </div>
       </div>
     </div>
-    <span v-if="isMinimal" class="flex-shrink-0 text-xs text-n-slate-11">
-      {{ STATUS_LABELS[currentChat.status] }}
-    </span>
     <div
-      v-show="!isMinimal"
       class="flex flex-row items-center justify-start xl:justify-end flex-shrink-0 gap-2 w-full xl:w-auto header-actions-wrap"
     >
       <SLACardLabel

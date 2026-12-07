@@ -148,7 +148,7 @@ export default {
 @import './assets/scss/app';
 
 // HAPPSEA: opened outside the Hub, keep the reply box on top of the keyboard.
-@media (max-width: 768px) {
+@media (max-width: 768px), (pointer: coarse) {
   html.hs-keyboard-open #app {
     position: fixed;
     inset-inline: 0;

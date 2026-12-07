@@ -7,9 +7,10 @@ import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
-import { keyboardOpen } from 'shared/helpers/mobileViewport';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
 
 const { updateUISettings } = useUISettings();
+const isCompact = useCompactComposer();
 
 const currentAccountId = useMapGetter('getCurrentAccountId');
 const isFeatureEnabledonAccount = useMapGetter(
@@ -95,9 +96,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- HAPPSEA: out of the way of the messages while a phone keyboard is up. -->
+  <!-- HAPPSEA: on phones the conversation header opens the contact instead. -->
   <ButtonGroup
-    :class="{ '!hidden': keyboardOpen }"
+    :class="{ '!hidden': isCompact }"
     class="flex flex-col justify-center items-center absolute top-36 xl:top-24 ltr:right-2 rtl:left-2 bg-n-solid-2/90 backdrop-blur-lg border border-n-weak/50 rounded-full gap-1.5 p-1.5 shadow-sm transition-shadow duration-200 hover:shadow"
   >
     <!-- Contact info button — with AI status dot overlay -->
