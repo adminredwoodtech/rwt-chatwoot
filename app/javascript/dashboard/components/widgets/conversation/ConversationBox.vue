@@ -4,6 +4,8 @@ import ConversationHeader from './ConversationHeader.vue';
 import DashboardAppFrame from '../DashboardApp/Frame.vue';
 import EmptyState from './EmptyState/EmptyState.vue';
 import MessagesView from './MessagesView.vue';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
+import { keyboardOpen } from 'shared/helpers/mobileViewport';
 
 export default {
   components: {
@@ -30,6 +32,9 @@ export default {
       type: Boolean,
       default: true,
     },
+  },
+  setup() {
+    return { isCompact: useCompactComposer(), keyboardOpen };
   },
   data() {
     return { activeIndex: 0 };
@@ -106,6 +111,7 @@ export default {
     />
     <woot-tabs
       v-if="dashboardApps.length && currentChat.id"
+      v-show="!(isCompact && keyboardOpen && !activeIndex)"
       :index="activeIndex"
       class="h-10"
       @change="onDashboardAppTabChange"

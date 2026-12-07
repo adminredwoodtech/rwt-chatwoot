@@ -21,6 +21,7 @@ import inboxMixin, { INBOX_FEATURES } from 'shared/mixins/inboxMixin';
 // utils
 import { emitter } from 'shared/helpers/mitt';
 import { getTypingUsersText } from '../../../helper/commons';
+import { stickToBottom } from 'shared/helpers/mobileViewport';
 import { calculateScrollTop } from './helpers/scrollTopCalculationHelper';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import {
@@ -342,11 +343,14 @@ export default {
       this.conversationPanel = this.$el.querySelector('.conversation-panel');
       this.setScrollParams();
       this.conversationPanel.addEventListener('scroll', this.handleScroll);
+      // HAPPSEA: the keyboard and the growing composer resize this list.
+      this.stopStickToBottom = stickToBottom(this.conversationPanel);
       this.$nextTick(() => this.scrollToBottom());
       this.isLoadingPrevious = false;
     },
     removeScrollListener() {
       this.conversationPanel.removeEventListener('scroll', this.handleScroll);
+      this.stopStickToBottom?.();
     },
     scrollToBottom() {
       this.isProgrammaticScroll = true;

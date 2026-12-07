@@ -17,6 +17,8 @@ import {
 
 const props = defineProps({
   conversationId: { type: Number, required: true },
+  // The 44px round button of the phone composer.
+  compact: { type: Boolean, default: false },
 });
 const emit = defineEmits(['insert']);
 
@@ -67,8 +69,24 @@ watch(
 
 <template>
   <template v-if="enabled">
+    <button
+      v-if="compact"
+      type="button"
+      class="flex size-11 flex-shrink-0 items-center justify-center rounded-full p-0 text-xl"
+      :aria-label="COPY.button"
+      @click="open = true"
+    >
+      {{ COPY.icon }}
+    </button>
     <!-- Only the bolt on phones, where the reply bar is tight. -->
-    <NextButton :aria-label="COPY.button" slate faded sm @click="open = true">
+    <NextButton
+      v-else
+      :aria-label="COPY.button"
+      slate
+      faded
+      sm
+      @click="open = true"
+    >
       <span>{{ COPY.icon }}</span>
       <span class="hidden md:inline">{{ COPY.label }}</span>
     </NextButton>

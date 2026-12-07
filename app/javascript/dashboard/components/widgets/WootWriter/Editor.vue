@@ -71,6 +71,7 @@ import {
 import { createTypingIndicator } from '@chatwoot/utils';
 import { checkFileSizeLimit } from 'shared/helpers/FileHelper';
 import { uploadFile } from 'dashboard/helper/uploadHelper';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -113,6 +114,7 @@ const emit = defineEmits([
 ]);
 
 const { t } = useI18n();
+const isCompact = useCompactComposer();
 const { captainTasksEnabled } = useCaptain();
 
 const TYPING_INDICATOR_IDLE_TIME = 4000;
@@ -565,8 +567,11 @@ function updateImgToolbarOnDelete() {
   }
 }
 
+// HAPPSEA: on phones only the send button sends.
 function isEnterToSendEnabled() {
-  return props.sendsMessages && isEditorHotKeyEnabled('enter');
+  return (
+    props.sendsMessages && !isCompact.value && isEditorHotKeyEnabled('enter')
+  );
 }
 
 function isCmdPlusEnterToSendEnabled() {
@@ -697,14 +702,41 @@ function handleLineBreakWhenCmdAndEnterToSendEnabled(event) {
   }
 }
 
+// HAPPSEA: on phones Enter is the line break desktop gets from Shift+Enter, so
+// the customer does not receive a blank line between lines. Lists, code blocks
+// and the suggestion menus keep their own Enter.
+function insertPhoneLineBreak(event) {
+  if (!props.sendsMessages || !isCompact.value) return false;
+  if (!hasPressedEnterAndNotCmdOrShift(event)) return false;
+  const menuOpen = [
+    showUserMentions,
+    showCannedMenu,
+    showVariables,
+    showEmojiMenu,
+    showToolsMenu,
+  ].some(menu => menu.value);
+  const { schema, selection, tr } = editorView.state;
+  const { $from } = selection;
+  const inBlock =
+    $from.parent.type.spec.code || $from.node(-1)?.type.name === 'list_item';
+  if (menuOpen || inBlock || !schema.nodes.hard_break) return false;
+  event.preventDefault();
+  editorView.dispatch(
+    tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView()
+  );
+  return true;
+}
+
 function onKeydown(event) {
-  if (isImeComposing(event)) return;
+  if (isImeComposing(event)) return false;
+  if (insertPhoneLineBreak(event)) return true;
   if (isEnterToSendEnabled()) {
     handleLineBreakWhenEnterToSendEnabled(event);
   }
   if (isCmdPlusEnterToSendEnabled()) {
     handleLineBreakWhenCmdAndEnterToSendEnabled(event);
   }
+  return false;
 }
 
 function createEditorView() {

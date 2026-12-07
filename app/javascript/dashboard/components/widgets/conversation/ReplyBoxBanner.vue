@@ -113,7 +113,7 @@ const onClickBotHandoff = async () => {
     v-if="showSelfAssignBanner && !showBotHandoffBanner"
     action-button-variant="ghost"
     color-scheme="secondary"
-    class="mx-2 mb-2 rounded-lg !py-2"
+    class="mx-2 mb-2 rounded-lg !py-2 max-md:mb-1 max-md:!py-1"
     :banner-message="$t('CONVERSATION.NOT_ASSIGNED_TO_YOU')"
     has-action-button
     :action-button-label="$t('CONVERSATION.ASSIGN_TO_ME')"
@@ -123,7 +123,7 @@ const onClickBotHandoff = async () => {
     v-if="showBotHandoffBanner"
     action-button-variant="ghost"
     color-scheme="secondary"
-    class="mx-2 mb-2 rounded-lg !py-2"
+    class="mx-2 mb-2 rounded-lg !py-2 max-md:mb-1 max-md:!py-1"
     :banner-message="$t('CONVERSATION.BOT_HANDOFF_MESSAGE')"
     has-action-button
     :action-button-label="botHandoffActionLabel"

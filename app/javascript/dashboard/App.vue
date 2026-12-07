@@ -126,7 +126,7 @@ export default {
   <div
     v-if="!authUIFlags.isFetching && !accountUIFlags.isFetchingItem"
     id="app"
-    class="flex flex-col w-full h-screen min-h-0 bg-n-background"
+    class="flex flex-col w-full h-screen max-md:supports-[height:100dvh]:h-dvh min-h-0 bg-n-background"
     :dir="isRTL ? 'rtl' : 'ltr'"
   >
     <template v-if="currentAccountId">
@@ -146,6 +146,16 @@ export default {
 
 <style lang="scss">
 @import './assets/scss/app';
+
+// HAPPSEA: opened outside the Hub, keep the reply box on top of the keyboard.
+@media (max-width: 768px) {
+  html.hs-keyboard-open #app {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--hs-vv-top);
+    height: var(--hs-vv-height);
+  }
+}
 
 .v-popper--theme-tooltip .v-popper__inner {
   background: black !important;

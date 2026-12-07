@@ -18,7 +18,12 @@ import ArticleSearchPopover from 'dashboard/routes/dashboard/helpcenter/componen
 import CopilotEditorSection from './CopilotEditorSection.vue';
 import ReplyBoxBanner from './ReplyBoxBanner.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
-import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
+import {
+  REPLY_EDITOR_MODES,
+  CHAR_LENGTH_WARNING,
+} from 'dashboard/components/widgets/WootWriter/constants';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
+import { keyboardOpen } from 'shared/helpers/mobileViewport';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import AudioRecorder from 'dashboard/components/widgets/WootWriter/AudioRecorder.vue';
 import { AUDIO_FORMATS } from 'shared/constants/messages';
@@ -62,6 +67,15 @@ const EmojiInput = defineAsyncComponent(
   () => import('shared/components/emoji/EmojiInput.vue')
 );
 import { REPLACE_DRAFT_COPY } from 'shared/helpers/hubActions';
+
+// HappSea's agents work in Spanish; this phone copy is not translated.
+const COMPACT_COPY = {
+  placeholder: 'Escribe un mensaje…',
+  restricted: 'No puedes responder ahora',
+  note: 'Nota privada',
+  leaveNote: 'Volver a Responder',
+  close: '✕',
+};
 
 export default {
   components: {
@@ -113,11 +127,14 @@ export default {
       messageEditor,
       copilot,
       shortcutKey,
+      isCompact: useCompactComposer(),
+      keyboardOpen,
     };
   },
   data() {
     return {
       replaceDraftCopy: REPLACE_DRAFT_COPY,
+      compactCopy: COMPACT_COPY,
       message: '',
       inReplyTo: {},
       isFocused: false,
@@ -203,6 +220,11 @@ export default {
       return this.$store.getters['inboxes/getInbox'](this.inboxId);
     },
     messagePlaceHolder() {
+      if (this.isCompact) {
+        return this.isEditorDisabled
+          ? COMPACT_COPY.restricted
+          : COMPACT_COPY.placeholder;
+      }
       if (this.isEditorDisabled) {
         if (this.isAWhatsAppChannel) {
           return this.$t('CONVERSATION.FOOTER.MESSAGING_RESTRICTED_WHATSAPP');
@@ -215,6 +237,11 @@ export default {
       return this.isPrivate
         ? this.$t('CONVERSATION.FOOTER.PRIVATE_MSG_INPUT')
         : this.$t('CONVERSATION.FOOTER.MSG_INPUT');
+    },
+    characterLengthWarning() {
+      return this.charactersRemaining < 0
+        ? `${-this.charactersRemaining} ${CHAR_LENGTH_WARNING.NEGATIVE}`
+        : `${this.charactersRemaining} ${CHAR_LENGTH_WARNING.UNDER_50}`;
     },
     isMessageLengthReachingThreshold() {
       return this.message.length > this.maxLength - 50;
@@ -305,6 +332,8 @@ export default {
       return {
         'is-private': this.isPrivate,
         'is-focused': this.isFocused || this.hasAttachments,
+        'is-compact': this.isCompact,
+        'keyboard-open': this.keyboardOpen,
       };
     },
     hasAttachments() {
@@ -666,7 +695,11 @@ export default {
         },
         Enter: {
           action: e => {
-            if (!isImeComposing(e) && this.isAValidEvent('enter')) {
+            if (
+              !this.isCompact &&
+              !isImeComposing(e) &&
+              this.isAValidEvent('enter')
+            ) {
               this.onSendReply();
               e.preventDefault();
             }
@@ -974,6 +1007,13 @@ export default {
         this.toggleAudioRecorder();
       }
     },
+    togglePrivateNote() {
+      this.setReplyMode(
+        this.isOnPrivateNote
+          ? REPLY_EDITOR_MODES.REPLY
+          : REPLY_EDITOR_MODES.NOTE
+      );
+    },
     clearEditorSelection() {
       this.updateEditorSelectionWith = '';
     },
@@ -1275,6 +1315,7 @@ export default {
   <ReplyBoxBanner :message="message" :is-on-private-note="isOnPrivateNote" />
   <div ref="replyEditor" class="reply-box" :class="replyBoxClass">
     <ReplyTopPanel
+      v-if="!isCompact"
       :mode="replyType"
       :conversation-id="conversationId"
       :is-reply-restricted="isReplyRestricted"
@@ -1308,6 +1349,31 @@ export default {
       leave-to-class="opacity-0 translate-y-2 scale-[0.98]"
     >
       <div :key="copilot.editorTransitionKey.value" class="reply-box__top">
+        <div v-if="isCompact && isPrivate" class="flex items-center pb-1.5">
+          <span
+            class="private-note-chip inline-flex items-center gap-1 rounded-full bg-[#fef3c7] py-0.5 px-2.5 text-xs font-medium text-[#92400e]"
+          >
+            {{ compactCopy.note }}
+            <!-- The pseudo element widens the touch target to 44px. -->
+            <button
+              v-if="!isReplyRestricted"
+              type="button"
+              class="relative -mr-1 flex size-5 items-center justify-center p-0 text-[#92400e] before:absolute before:-inset-3"
+              :aria-label="compactCopy.leaveNote"
+              @mousedown.prevent
+              @click="togglePrivateNote"
+            >
+              {{ compactCopy.close }}
+            </button>
+          </span>
+        </div>
+        <p
+          v-if="isCompact && isMessageLengthReachingThreshold"
+          class="mb-1 text-xs"
+          :class="charactersRemaining < 0 ? 'text-n-ruby-9' : 'text-n-slate-11'"
+        >
+          {{ characterLengthWarning }}
+        </p>
         <ReplyToMessage
           v-if="shouldShowReplyToMessage"
           :message="inReplyTo"
@@ -1369,6 +1435,7 @@ export default {
           :channel-type="channelType"
           :medium="inbox.medium"
           sends-messages
+          :focus-on-mount="!isCompact"
           @typing-off="onTypingOff"
           @typing-on="onTypingOn"
           @focus="onFocus"
@@ -1422,6 +1489,8 @@ export default {
       <ReplyBottomPanel
         v-else
         key="reply-bottom-panel"
+        :compact="isCompact"
+        :can-toggle-private-note="!isReplyRestricted"
         :conversation-id="conversationId"
         :enable-multiple-file-upload="enableMultipleFileUpload"
         :enable-whats-app-templates="showWhatsappTemplates"
@@ -1455,6 +1524,7 @@ export default {
         @insert-draft="insertHubDraft"
         @toggle-insert-article="toggleInsertArticle"
         @toggle-quoted-reply="toggleQuotedReply"
+        @toggle-private-note="togglePrivateNote"
       />
     </Transition>
 
@@ -1526,6 +1596,60 @@ export default {
   &::before {
     transform: rotate(0deg);
     @apply ltr:left-1 rtl:right-1 -bottom-2;
+  }
+}
+
+// HAPPSEA: phone composer, one row of [+] [editor] [actions] [send]. 61px empty.
+.reply-box.is-compact {
+  @apply grid mx-0 mb-0 rounded-none border-0 border-t gap-x-1 p-2 items-end;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+
+  &.keyboard-open {
+    @apply pb-2;
+  }
+
+  &.is-private {
+    @apply bg-[#fffbeb] border-[#fbbf24] dark:bg-n-solid-amber;
+  }
+
+  // Static, so the emoji picker is placed against the whole composer.
+  .reply-box__top {
+    @apply static col-start-2 row-start-1 min-w-0 mt-0 px-0;
+  }
+
+  .input {
+    @apply rounded-[1.375rem] border border-n-strong bg-n-solid-1 px-3 py-[0.5625rem];
+  }
+
+  &.is-private .input {
+    @apply border-[#fbbf24];
+  }
+
+  // 16px stops iOS from zooming on focus; one line grows to five, then scrolls.
+  :deep(.ProseMirror-woot-style) {
+    @apply min-h-0 max-h-[7.5rem] text-base leading-6;
+
+    p {
+      @apply text-base leading-6;
+      margin: 0 !important;
+    }
+
+    p.empty-node {
+      @apply relative;
+    }
+
+    p.empty-node::before {
+      @apply inset-x-0 top-0 overflow-hidden whitespace-nowrap text-ellipsis;
+    }
+  }
+
+  .emoji-dialog {
+    @apply absolute top-auto bottom-full left-2 right-2 w-auto z-[100];
+
+    &::before {
+      @apply hidden;
+    }
   }
 }
 </style>
