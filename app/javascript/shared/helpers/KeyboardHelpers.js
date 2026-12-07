@@ -14,6 +14,9 @@ export const hasPressedCommand = e => {
   return e.metaKey;
 };
 
+// True while an IME, dead key or dictation is still composing text.
+export const isImeComposing = e => e.isComposing || e.keyCode === 229;
+
 export const hasPressedEnterAndNotCmdOrShift = e => {
   return isEnter(e) && !hasPressedCommand(e) && !hasPressedShift(e);
 };

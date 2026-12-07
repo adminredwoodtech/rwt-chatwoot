@@ -27,6 +27,12 @@ RSpec.describe User do
     it_behaves_like 'avatarable'
   end
 
+  describe 'send hotkey default' do
+    it 'saves enter to send on a new user' do
+      expect(user.reload.ui_settings).to include('editor_message_key' => 'enter', 'enter_to_send_enabled' => true)
+    end
+  end
+
   describe 'pubsub_token' do
     before { user.update(name: Faker::Name.name) }
 

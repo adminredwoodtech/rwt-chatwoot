@@ -66,6 +66,7 @@ import {
 import {
   hasPressedEnterAndNotCmdOrShift,
   hasPressedCommandAndEnter,
+  isImeComposing,
 } from 'shared/helpers/KeyboardHelpers';
 import { createTypingIndicator } from '@chatwoot/utils';
 import { checkFileSizeLimit } from 'shared/helpers/FileHelper';
@@ -78,7 +79,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   isPrivate: { type: Boolean, default: false },
   enableSuggestions: { type: Boolean, default: true },
-  overrideLineBreaks: { type: Boolean, default: false },
+  // Only an editor that sends on a hotkey may swallow Enter.
+  sendsMessages: { type: Boolean, default: false },
   updateSelectionWith: { type: String, default: '' },
   enableVariables: { type: Boolean, default: false },
   enableCannedResponses: { type: Boolean, default: true },
@@ -564,11 +566,11 @@ function updateImgToolbarOnDelete() {
 }
 
 function isEnterToSendEnabled() {
-  return isEditorHotKeyEnabled('enter');
+  return props.sendsMessages && isEditorHotKeyEnabled('enter');
 }
 
 function isCmdPlusEnterToSendEnabled() {
-  return isEditorHotKeyEnabled('cmd_enter');
+  return !props.sendsMessages || isEditorHotKeyEnabled('cmd_enter');
 }
 
 useKeyboardEvents({
@@ -630,11 +632,7 @@ function onFileChange() {
 }
 
 function handleLineBreakWhenEnterToSendEnabled(event) {
-  if (
-    hasPressedEnterAndNotCmdOrShift(event) &&
-    isEnterToSendEnabled() &&
-    !props.overrideLineBreaks
-  ) {
+  if (hasPressedEnterAndNotCmdOrShift(event) && isEnterToSendEnabled()) {
     event.preventDefault();
   }
 }
@@ -694,16 +692,13 @@ function insertSpecialContent(type, content) {
 }
 
 function handleLineBreakWhenCmdAndEnterToSendEnabled(event) {
-  if (
-    hasPressedCommandAndEnter(event) &&
-    isCmdPlusEnterToSendEnabled() &&
-    !props.overrideLineBreaks
-  ) {
+  if (hasPressedCommandAndEnter(event) && isCmdPlusEnterToSendEnabled()) {
     event.preventDefault();
   }
 }
 
 function onKeydown(event) {
+  if (isImeComposing(event)) return;
   if (isEnterToSendEnabled()) {
     handleLineBreakWhenEnterToSendEnabled(event);
   }
