@@ -1,5 +1,17 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { ref } from 'vue';
+import { mount } from '@vue/test-utils';
+import TextBubble from '../bubbles/Text/Index.vue';
+
+const ctx = vi.hoisted(() => ({ value: {} }));
+vi.mock('../provider.js', () => ({ useMessageContext: () => ctx.value }));
+vi.mock('dashboard/composables/useTranslations', () => ({
+  useTranslations: attrs => ({
+    hasTranslations: { value: !!attrs.value?.translations },
+    translationContent: { value: 'traducido' },
+  }),
+}));
 
 // jsdom does not apply SFC styles, so the phone-only rules are read from source.
 const source = name =>
@@ -20,7 +32,9 @@ describe('compact message bubble', () => {
       "[data-bubble-name='text'] { position: relative;"
     );
     expect(compact).toContain('> .message-meta { position: absolute;');
-    expect(compact).toContain('inset-inline-end: 0.75rem; bottom: 0.375rem; margin: 0;');
+    expect(compact).toContain(
+      'inset-inline-end: 0.75rem; bottom: 0.375rem; margin: 0;'
+    );
   });
 
   it('reserves room after the last paragraph', () => {
@@ -52,5 +66,58 @@ describe('compact message bubble', () => {
 
   it('marks the meta row so the rules can find it', () => {
     expect(source('MessageMeta.vue')).toContain('class="message-meta ');
+  });
+
+  describe('rendered text bubble', () => {
+    const render = ({ group = false, ...over } = {}) => {
+      ctx.value = {
+        content: ref('hola'),
+        attachments: ref([]),
+        contentAttributes: ref({}),
+        messageType: ref(1),
+        variant: ref('agent'),
+        orientation: ref('right'),
+        inReplyTo: ref(null),
+        shouldGroupWithNext: ref(group),
+        ...over,
+      };
+      return mount(TextBubble, {
+        global: {
+          mocks: { $t: k => k, t: k => k },
+          directives: { 'dompurify-html': {} },
+          stubs: {
+            MessageMeta: { template: '<div class="message-meta">10:00</div>' },
+            FormattedContent: {
+              template: '<div class="prose"><p>hola</p></div>',
+            },
+            TranslationToggle: true,
+            AttachmentChips: true,
+          },
+        },
+      });
+    };
+
+    it('plain bubble: time is a direct child and the reserve applies', () => {
+      const el = render().find("[data-bubble-name='text']");
+      expect(el.classes()).not.toContain('has-extras');
+      expect(el.find(':scope > .message-meta').exists()).toBe(true);
+    });
+
+    it('grouped bubble: no time, so the reserve selector cannot match', () => {
+      const el = render({ group: true }).find("[data-bubble-name='text']");
+      expect(el.find(':scope > .message-meta').exists()).toBe(false);
+    });
+
+    it.each([
+      ['chips', { attachments: ref([{ id: 1, fileType: 'file' }]) }],
+      [
+        'translation',
+        { contentAttributes: ref({ translations: { en: 'x' } }) },
+      ],
+      ['empty content', { content: ref('') }],
+    ])('%s: marked has-extras so the time stays in the flow', (_, over) => {
+      const el = render(over).find("[data-bubble-name='text']");
+      expect(el.classes()).toContain('has-extras');
+    });
   });
 });

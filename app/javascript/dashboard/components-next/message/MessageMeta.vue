@@ -42,7 +42,9 @@ const readableTime = computed(() =>
     : messageTimestamp(createdAt.value, 'LLL d, h:mm a')
 );
 
-const isoTime = computed(() => new Date(createdAt.value * 1000).toISOString());
+const isoTime = computed(() =>
+  createdAt.value ? new Date(createdAt.value * 1000).toISOString() : undefined
+);
 
 const showStatusIndicator = computed(() => {
   if (isPrivate.value) return false;
