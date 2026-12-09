@@ -6,6 +6,7 @@ import MessageMeta from '../MessageMeta.vue';
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
 import { useI18n } from 'vue-i18n';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
 
 import MessageFormatter from 'shared/helpers/MessageFormatter.js';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -18,6 +19,8 @@ const props = defineProps({
 const { variant, orientation, inReplyTo, shouldGroupWithNext } =
   useMessageContext();
 const { t } = useI18n();
+// HAPPSEA: on phones every bubble shows its time, like WhatsApp, also inside a run.
+const isCompact = useCompactComposer();
 
 const varaintBaseMap = {
   [MESSAGE_VARIANTS.AGENT]: 'bg-n-solid-teal text-n-slate-12',
@@ -72,7 +75,7 @@ const scrollToMessage = () => {
 const shouldShowMeta = computed(
   () =>
     !props.hideMeta &&
-    !shouldGroupWithNext.value &&
+    (!shouldGroupWithNext.value || isCompact.value) &&
     variant.value !== MESSAGE_VARIANTS.ACTIVITY
 );
 

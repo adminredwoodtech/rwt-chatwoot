@@ -5,6 +5,10 @@ import { mount } from '@vue/test-utils';
 import TextBubble from '../bubbles/Text/Index.vue';
 
 const ctx = vi.hoisted(() => ({ value: {} }));
+const compactMode = vi.hoisted(() => ({ value: true }));
+vi.mock('dashboard/composables/useCompactComposer', () => ({
+  useCompactComposer: () => compactMode,
+}));
 vi.mock('../provider.js', () => ({ useMessageContext: () => ctx.value }));
 vi.mock('dashboard/composables/useTranslations', () => ({
   useTranslations: attrs => ({
@@ -39,7 +43,7 @@ describe('compact message bubble', () => {
 
   it('reserves room after the last paragraph', () => {
     expect(compact).toContain('.prose > :last-child::after');
-    // Only when the time is shown (grouped bubbles hide it) and the bubble is plain text.
+    // Only when the time is shown and the bubble is plain text.
     expect(compact).toContain(
       '&:has(> .message-meta):not(.has-extras) .prose > :last-child::after'
     );
@@ -103,9 +107,18 @@ describe('compact message bubble', () => {
       expect(el.find(':scope > .message-meta').exists()).toBe(true);
     });
 
-    it('grouped bubble: no time, so the reserve selector cannot match', () => {
+    it('compact: a grouped bubble shows its time too, so it reserves the space', () => {
+      compactMode.value = true;
+      const el = render({ group: true }).find("[data-bubble-name='text']");
+      expect(el.find(':scope > .message-meta').exists()).toBe(true);
+      expect(el.classes()).not.toContain('has-extras');
+    });
+
+    it('desktop: a grouped bubble still hides its time', () => {
+      compactMode.value = false;
       const el = render({ group: true }).find("[data-bubble-name='text']");
       expect(el.find(':scope > .message-meta').exists()).toBe(false);
+      compactMode.value = true;
     });
 
     it.each([
