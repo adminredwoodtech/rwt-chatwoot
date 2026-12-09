@@ -123,6 +123,34 @@ describe('HappseaMobileHeader', () => {
     wrapper.element.remove();
   });
 
+  it('keeps Tab inside the open menu', async () => {
+    await mountHeader();
+    document.body.appendChild(wrapper.element);
+    await find('menu').trigger('click');
+    await flushPromises();
+    const buttons = find('sheet').findAll('button:not(:disabled)');
+    const first = buttons[0].element;
+    const last = buttons[buttons.length - 1].element;
+
+    last.focus();
+    const forward = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      cancelable: true,
+    });
+    document.dispatchEvent(forward);
+    expect(forward.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+
+    const back = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(back);
+    expect(document.activeElement).toBe(last);
+    wrapper.element.remove();
+  });
+
   it('goes back, shows Hub notices and opens the contact', async () => {
     await mountHeader();
     expect(find('unread').exists()).toBe(false);

@@ -182,8 +182,32 @@ const closeMenu = () => {
   menuButton.value?.focus();
 };
 
+// The sheet is modal: Tab wraps inside it instead of reaching the chat behind.
+const trapTab = event => {
+  const items = [...menuSheet.value.querySelectorAll('button:not(:disabled)')];
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (
+    event.shiftKey &&
+    (active === first || !menuSheet.value.contains(active))
+  ) {
+    event.preventDefault();
+    last.focus();
+  } else if (
+    !event.shiftKey &&
+    (active === last || !menuSheet.value.contains(active))
+  ) {
+    event.preventDefault();
+    first.focus();
+  }
+};
+
 useEventListener(document, 'keydown', event => {
-  if (event.key === 'Escape' && showMenu.value) closeMenu();
+  if (!showMenu.value) return;
+  if (event.key === 'Escape') closeMenu();
+  if (event.key === 'Tab' && menuSheet.value) trapTab(event);
 });
 
 const runItem = item => {

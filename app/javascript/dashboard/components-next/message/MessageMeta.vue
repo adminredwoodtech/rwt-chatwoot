@@ -42,6 +42,8 @@ const readableTime = computed(() =>
     : messageTimestamp(createdAt.value, 'LLL d, h:mm a')
 );
 
+const isoTime = computed(() => new Date(createdAt.value * 1000).toISOString());
+
 const showStatusIndicator = computed(() => {
   if (isPrivate.value) return false;
   // Don't show status for failed messages, we already show error message
@@ -140,7 +142,7 @@ const statusToShow = computed(() => {
 <template>
   <div class="message-meta text-xs flex items-center gap-1.5">
     <div class="inline">
-      <time class="inline">{{ readableTime }}</time>
+      <time class="inline" :datetime="isoTime">{{ readableTime }}</time>
     </div>
     <Icon v-if="isPrivate" icon="i-lucide-lock-keyhole" class="size-3" />
     <MessageStatus v-if="showStatusIndicator" :status="statusToShow" />

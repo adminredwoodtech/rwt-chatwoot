@@ -20,12 +20,26 @@ describe('compact message bubble', () => {
       "[data-bubble-name='text'] { position: relative;"
     );
     expect(compact).toContain('> .message-meta { position: absolute;');
-    expect(compact).toContain('right: 0.75rem; bottom: 0.375rem; margin: 0;');
+    expect(compact).toContain('inset-inline-end: 0.75rem; bottom: 0.375rem; margin: 0;');
   });
 
   it('reserves room after the last paragraph', () => {
     expect(compact).toContain('.prose > :last-child::after');
+    // Only when the time is shown (grouped bubbles hide it) and the bubble is plain text.
+    expect(compact).toContain(
+      '&:has(> .message-meta):not(.has-extras) .prose > :last-child::after'
+    );
     expect(compact).toContain('width: 4.75rem');
+  });
+
+  it('keeps the time in the flow for chips, translations and empty bubbles', () => {
+    expect(compact).toContain(
+      '&.has-extras > .message-meta { position: static; margin-top: 0.25rem;'
+    );
+    expect(compact).toContain('inset-inline-end: 0.75rem');
+    expect(source('bubbles/Text/Index.vue')).toContain(
+      'isEmpty.value || hasTranslations.value || !!attachments.value?.length'
+    );
   });
 
   it('tightens the gap, most inside a run from one sender', () => {

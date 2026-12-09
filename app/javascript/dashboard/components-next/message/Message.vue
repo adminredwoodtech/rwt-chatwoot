@@ -621,13 +621,20 @@ provideMessageContext({
       // Time and ticks sit bottom right, on the last text line.
       > .message-meta {
         position: absolute;
-        right: 0.75rem;
+        inset-inline-end: 0.75rem;
         bottom: 0.375rem;
         margin: 0;
       }
 
-      // Room for the time so the last line wraps before it.
-      .prose > :last-child::after {
+      // Chips, a translation toggle or no text: the time stays in the flow.
+      &.has-extras > .message-meta {
+        position: static;
+        margin-top: 0.25rem;
+        justify-content: flex-end;
+      }
+
+      // Room for the time so the last line wraps before it, only when it is shown.
+      &:has(> .message-meta):not(.has-extras) .prose > :last-child::after {
         content: '';
         display: inline-block;
         width: 4.75rem;
