@@ -2,8 +2,9 @@
 // keeping the last message in view.
 import { ref } from 'vue';
 
-// Touch screens too, so a phone held sideways keeps the phone layout.
-export const COMPACT_QUERY = '(max-width: 768px), (pointer: coarse)';
+// The second part is a phone held sideways; tablets and touch laptops are not.
+export const COMPACT_QUERY =
+  '(max-width: 768px), (pointer: coarse) and (max-height: 500px)';
 // A browser toolbar collapsing is well under this; a keyboard is well over it.
 const MIN_KEYBOARD_HEIGHT = 150;
 const BOTTOM_SLACK = 40;

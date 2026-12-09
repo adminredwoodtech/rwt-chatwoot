@@ -59,6 +59,13 @@ RSpec.describe 'Conversation AI control API', type: :request do
         .with(conversation: conversation, actor: agent).twice
     end
 
+    it 'says when the AI is switched off for every conversation' do
+      allow(service).to receive(:resume).and_raise(Happsea::ConversationAiService::AiOff)
+      post path('resume'), headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body).to eq({ 'code' => 'AI_OFF' })
+    end
+
     it 'returns bad gateway when the bridge is unavailable' do
       %i[status pause resume].each { |m| allow(service).to receive(m).and_raise(Happsea::ConversationAiService::Unavailable) }
       get path, headers: agent.create_new_auth_token, as: :json

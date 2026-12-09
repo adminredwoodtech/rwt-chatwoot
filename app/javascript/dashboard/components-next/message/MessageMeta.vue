@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { colombiaTime } from 'shared/helpers/colombiaTime';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
 
 import MessageStatus from './MessageStatus.vue';
 import Icon from 'next/icon/Icon.vue';
@@ -32,8 +34,12 @@ const {
   contentAttributes,
 } = useMessageContext();
 
+// HAPPSEA: on phones only the time; MessageList puts the date above the day.
+const isCompact = useCompactComposer();
 const readableTime = computed(() =>
-  messageTimestamp(createdAt.value, 'LLL d, h:mm a')
+  isCompact.value
+    ? colombiaTime(createdAt.value)
+    : messageTimestamp(createdAt.value, 'LLL d, h:mm a')
 );
 
 const showStatusIndicator = computed(() => {
@@ -132,7 +138,7 @@ const statusToShow = computed(() => {
 </script>
 
 <template>
-  <div class="text-xs flex items-center gap-1.5">
+  <div class="message-meta text-xs flex items-center gap-1.5">
     <div class="inline">
       <time class="inline">{{ readableTime }}</time>
     </div>

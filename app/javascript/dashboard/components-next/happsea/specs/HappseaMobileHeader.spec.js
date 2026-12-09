@@ -2,7 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import HappseaMobileHeader from '../HappseaMobileHeader.vue';
 import { emitter } from 'shared/helpers/mitt';
-import { hubUnread } from 'shared/helpers/mobileViewport';
+import { hubUnread, keyboardOpen } from 'shared/helpers/mobileViewport';
 import { CMD_RESOLVE_CONVERSATION } from 'dashboard/helper/commandbar/events';
 
 const api = vi.hoisted(() => ({
@@ -14,7 +14,8 @@ const push = vi.hoisted(() => vi.fn());
 const updateUISettings = vi.hoisted(() => vi.fn());
 vi.mock('dashboard/api/conversations', () => ({ default: api }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
-vi.mock('dashboard/composables', () => ({ useAlert: () => {} }));
+const alert = vi.hoisted(() => vi.fn());
+vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({ updateUISettings }),
 }));
@@ -55,6 +56,19 @@ const find = name => wrapper.find(`[data-test="header-${name}"]`);
 const subtitle = () => find('subtitle').text().replace(/\s+/g, ' ');
 
 describe('HappseaMobileHeader', () => {
+  it('is 56px, and 48px while the keyboard is open', async () => {
+    await mountHeader();
+    const header = () => wrapper.find('.mobile-header');
+    expect(header().classes()).toContain('h-14');
+    keyboardOpen.value = true;
+    await flushPromises();
+    expect(header().classes()).toContain('h-12');
+    expect(header().classes()).not.toContain('h-14');
+    keyboardOpen.value = false;
+    await flushPromises();
+    expect(header().classes()).toContain('h-14');
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.chatwootConfig = { happseaAiControlEnabled: true };
@@ -82,6 +96,31 @@ describe('HappseaMobileHeader', () => {
     await flushPromises();
     expect(api.resumeAi).toHaveBeenCalledWith(7);
     expect(subtitle()).toBe('WhatsApp · IA activa');
+  });
+
+  it('says why when the AI is off for every conversation', async () => {
+    api.resumeAi.mockRejectedValue({ response: { data: { code: 'AI_OFF' } } });
+    await mountHeader();
+    await wrapper.find('.ok').trigger('click');
+    await flushPromises();
+    expect(alert).toHaveBeenCalledWith(
+      'La IA está apagada: cambia el modo antes de devolver el chat'
+    );
+    expect(subtitle()).toBe('WhatsApp · IA pausada');
+  });
+
+  it('closes the menu on Escape and gives focus back', async () => {
+    await mountHeader();
+    document.body.appendChild(wrapper.element);
+    await find('menu').trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(find('resolve').element);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(find('sheet').exists()).toBe(false);
+    expect(document.activeElement).toBe(find('menu').element);
+    wrapper.element.remove();
   });
 
   it('goes back, shows Hub notices and opens the contact', async () => {

@@ -32,17 +32,18 @@ export function useHappseaAi(conversationId) {
   );
   onUnmounted(() => clearInterval(timer));
 
-  // Resolves to false when the change did not go through.
+  // Resolves to 'ok', 'ai_off' (switched off for every conversation) or 'failed';
+  // nothing happens while a change is already on its way.
   const setActive = async next => {
-    if (!enabled || loading.value) return false;
+    if (!enabled || loading.value) return null;
     const id = conversationId.value;
     loading.value = true;
     try {
       await (next ? ConversationAPI.resumeAi(id) : ConversationAPI.pauseAi(id));
       if (id === conversationId.value) active.value = next;
-      return true;
-    } catch {
-      return false;
+      return 'ok';
+    } catch (error) {
+      return error.response?.data?.code === 'AI_OFF' ? 'ai_off' : 'failed';
     } finally {
       loading.value = false;
     }

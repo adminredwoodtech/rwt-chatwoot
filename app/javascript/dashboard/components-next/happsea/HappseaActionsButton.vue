@@ -72,7 +72,7 @@ watch(
     <button
       v-if="compact"
       type="button"
-      class="flex size-11 flex-shrink-0 items-center justify-center rounded-full p-0 text-xl"
+      class="-my-0.5 flex size-10 flex-shrink-0 items-center justify-center rounded-full p-0 text-xl"
       :aria-label="COPY.button"
       @click="open = true"
     >

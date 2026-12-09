@@ -464,7 +464,7 @@ export default {
         <div
           role="dialog"
           :aria-label="compactCopy.more"
-          class="w-full rounded-t-2xl bg-n-solid-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-n-slate-12"
+          class="w-full rounded-t-2xl bg-n-solid-1 py-2 text-n-slate-12"
         >
           <FileUpload
             v-if="showAttachButton"
@@ -645,7 +645,8 @@ export default {
 }
 
 .composer-button {
-  @apply flex size-11 flex-shrink-0 items-center justify-center rounded-full p-0;
+  // 40px to tap, but only 36px of row height so the composer stays at 48px.
+  @apply -my-0.5 flex size-10 flex-shrink-0 items-center justify-center rounded-full p-0;
 }
 
 .composer-sheet__item {
