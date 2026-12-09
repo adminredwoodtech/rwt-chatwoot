@@ -23,7 +23,6 @@ import {
   CHAR_LENGTH_WARNING,
 } from 'dashboard/components/widgets/WootWriter/constants';
 import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
-import { keyboardOpen } from 'shared/helpers/mobileViewport';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import AudioRecorder from 'dashboard/components/widgets/WootWriter/AudioRecorder.vue';
 import { AUDIO_FORMATS } from 'shared/constants/messages';
@@ -128,7 +127,6 @@ export default {
       copilot,
       shortcutKey,
       isCompact: useCompactComposer(),
-      keyboardOpen,
     };
   },
   data() {
@@ -333,7 +331,6 @@ export default {
         'is-private': this.isPrivate,
         'is-focused': this.isFocused || this.hasAttachments,
         'is-compact': this.isCompact,
-        'keyboard-open': this.keyboardOpen,
       };
     },
     hasAttachments() {
@@ -1599,15 +1596,10 @@ export default {
   }
 }
 
-// HAPPSEA: phone composer, one row of [+] [editor] [actions] [send]. 61px empty.
+// HAPPSEA: phone composer, one row of [+] [editor] [actions] [send], 48px empty.
 .reply-box.is-compact {
-  @apply grid mx-0 mb-0 rounded-none border-0 border-t gap-x-1 p-2 items-end;
+  @apply grid mx-0 mb-0 rounded-none border-0 border-t gap-x-1 px-2 py-1.5 items-end;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-
-  &.keyboard-open {
-    @apply pb-2;
-  }
 
   &.is-private {
     @apply bg-[#fffbeb] border-[#fbbf24] dark:bg-n-solid-amber;
@@ -1619,7 +1611,7 @@ export default {
   }
 
   .input {
-    @apply rounded-[1.375rem] border border-n-strong bg-n-solid-1 px-3 py-[0.5625rem];
+    @apply rounded-[1.375rem] border border-n-strong bg-n-solid-1 px-3 py-[0.3125rem];
   }
 
   &.is-private .input {

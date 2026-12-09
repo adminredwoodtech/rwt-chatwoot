@@ -5,6 +5,8 @@ import { MESSAGE_TYPES } from './constants.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
+import { colombiaDay, dayLabel } from 'shared/helpers/colombiaTime';
+import { useCompactComposer } from 'dashboard/composables/useCompactComposer';
 
 /**
  * Props definition for the component
@@ -46,6 +48,20 @@ const allMessages = computed(() => {
     deep: true,
     stopPaths: ['content_attributes.translations'],
   });
+});
+
+// HAPPSEA: on phones a separator names each day, keyed by its first message.
+const isCompact = useCompactComposer();
+const daySeparators = computed(() => {
+  const labels = {};
+  if (!isCompact.value) return labels;
+  let previous;
+  allMessages.value.forEach(message => {
+    const day = colombiaDay(message.createdAt);
+    if (day !== previous) labels[message.id] = dayLabel(message.createdAt);
+    previous = day;
+  });
+  return labels;
 });
 
 const currentChat = useMapGetter('getSelectedChat');
@@ -166,6 +182,16 @@ const getInReplyToMessage = parentMessage => {
   <ul class="px-4 bg-n-teal-1">
     <slot name="beforeAll" />
     <template v-for="(message, index) in allMessages" :key="message.id">
+      <li
+        v-if="daySeparators[message.id]"
+        class="day-separator my-1 flex list-none justify-center"
+      >
+        <span
+          class="rounded-lg bg-n-alpha-2 px-2.5 py-0.5 text-xs font-medium text-n-slate-11"
+        >
+          {{ daySeparators[message.id] }}
+        </span>
+      </li>
       <slot
         v-if="firstUnreadId && message.id === firstUnreadId"
         name="unreadBadge"

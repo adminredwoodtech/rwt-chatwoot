@@ -36,13 +36,22 @@ const isEmpty = computed(() => {
   return !content.value && !attachments.value?.length;
 });
 
+// HAPPSEA: on phones the time floats over the text, which only works for plain text.
+const hasExtras = computed(
+  () => isEmpty.value || hasTranslations.value || !!attachments.value?.length
+);
+
 const handleSeeOriginal = () => {
   renderOriginal.value = !renderOriginal.value;
 };
 </script>
 
 <template>
-  <BaseBubble class="px-4 py-3" data-bubble-name="text">
+  <BaseBubble
+    class="px-4 py-3"
+    :class="{ 'has-extras': hasExtras }"
+    data-bubble-name="text"
+  >
     <div class="gap-3 flex flex-col">
       <span v-if="isEmpty" class="text-n-slate-11">
         {{ $t('CONVERSATION.NO_CONTENT') }}

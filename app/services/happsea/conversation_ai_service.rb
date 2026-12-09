@@ -4,6 +4,8 @@ require 'net/http'
 # bridge. The bridge token stays on the server and never reaches the browser.
 class Happsea::ConversationAiService
   class Unavailable < StandardError; end
+  # The AI is switched off for every conversation, so none can be handed back to it.
+  AiOff = Class.new(Unavailable)
 
   def initialize(conversation:, actor:)
     @conversation = conversation
@@ -27,12 +29,17 @@ class Happsea::ConversationAiService
   def request(method, action, body = nil)
     uri = bridge_uri(action)
     response = perform(build_message(method, uri, body), uri)
+    raise AiOff, 'The AI is switched off' if ai_off?(response)
     raise Unavailable, "Bridge returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
     parse_body(response)
   rescue JSON::ParserError, IOError, SystemCallError, Timeout::Error, SocketError, URI::InvalidURIError,
          Net::ProtocolError, Net::HTTPBadResponse, OpenSSL::SSL::SSLError => e
     raise Unavailable, "Bridge unavailable (#{e.class.name})"
+  end
+
+  def ai_off?(response)
+    response.code == '409' && parse_body(response)['code'] == 'AI_OFF'
   end
 
   def bridge_uri(action)

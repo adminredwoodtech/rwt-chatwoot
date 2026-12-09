@@ -589,7 +589,16 @@ provideMessageContext({
 
 <style lang="scss">
 // HAPPSEA: on phones no sender avatar, and bubbles up to 85% wide.
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 768px), (pointer: coarse) and (max-height: 500px) {
+  // Tighter gaps on phones, tightest inside a run from one sender.
+  div.message-bubble-container {
+    margin-bottom: 0.25rem;
+
+    &.group-with-next {
+      margin-bottom: 0.125rem;
+    }
+  }
+
   .message-bubble-container {
     .message-avatar {
       display: none;
@@ -606,7 +615,31 @@ provideMessageContext({
     }
 
     [data-bubble-name='text'] {
+      position: relative;
       padding: 0.5rem 0.75rem;
+
+      // Time and ticks sit bottom right, on the last text line.
+      > .message-meta {
+        position: absolute;
+        inset-inline-end: 0.75rem;
+        bottom: 0.375rem;
+        margin: 0;
+      }
+
+      // Chips, a translation toggle or no text: the time stays in the flow.
+      &.has-extras > .message-meta {
+        position: static;
+        margin-top: 0.25rem;
+        justify-content: flex-end;
+      }
+
+      // Room for the time so the last line wraps before it, only when it is shown.
+      &:has(> .message-meta):not(.has-extras) .prose > :last-child::after {
+        content: '';
+        display: inline-block;
+        width: 4.75rem;
+        height: 1px;
+      }
     }
   }
 }

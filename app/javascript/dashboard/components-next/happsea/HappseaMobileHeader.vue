@@ -3,14 +3,15 @@
  * The conversation header on phones: one row, like a chat app.
  * [back] [avatar, name, channel and AI state] [AI] [menu]
  */
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useStore } from 'vuex';
+import { useEventListener } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useHappseaAi } from 'dashboard/composables/useHappseaAi';
 import { emitter } from 'shared/helpers/mitt';
-import { hubUnread } from 'shared/helpers/mobileViewport';
+import { hubUnread, keyboardOpen } from 'shared/helpers/mobileViewport';
 import {
   CMD_REOPEN_CONVERSATION,
   CMD_RESOLVE_CONVERSATION,
@@ -44,6 +45,9 @@ const COPY = {
   resume: 'Reanudar IA',
   cancel: 'Cancelar',
   aiFailed: 'No pudimos cambiar la IA. Inténtalo de nuevo.',
+  // The same words the Hub uses.
+  aiOffEverywhere:
+    'La IA está apagada: cambia el modo antes de devolver el chat',
   resolve: 'Resolver',
   reopen: 'Reabrir',
   pending: 'Marcar como pendiente',
@@ -68,6 +72,8 @@ const { enabled: aiEnabled, active: aiActive, loading: aiLoading } = ai;
 const aiPaused = computed(() => aiEnabled && !aiActive.value);
 
 const showMenu = ref(false);
+const menuButton = ref(null);
+const menuSheet = ref(null);
 const aiDialog = ref(null);
 const report = ref(null);
 const reportEnabled = !!window.chatwootConfig?.happseaAgentReviewsEnabled;
@@ -95,9 +101,10 @@ const openContact = () => {
 };
 
 const confirmAi = async () => {
-  const changed = await ai.setActive(!aiActive.value);
+  const result = await ai.setActive(!aiActive.value);
   aiDialog.value?.close();
-  if (!changed) useAlert(COPY.aiFailed);
+  if (result === 'ai_off') useAlert(COPY.aiOffEverywhere);
+  if (result === 'failed') useAlert(COPY.aiFailed);
 };
 
 const openCommandBar = parent =>
@@ -164,6 +171,45 @@ const menuItems = computed(() => {
   ].filter(Boolean);
 });
 
+const openMenu = async () => {
+  showMenu.value = true;
+  await nextTick();
+  menuSheet.value?.querySelector('button:not(:disabled)')?.focus();
+};
+
+const closeMenu = () => {
+  showMenu.value = false;
+  menuButton.value?.focus();
+};
+
+// The sheet is modal: Tab wraps inside it instead of reaching the chat behind.
+const trapTab = event => {
+  const items = [...menuSheet.value.querySelectorAll('button:not(:disabled)')];
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (
+    event.shiftKey &&
+    (active === first || !menuSheet.value.contains(active))
+  ) {
+    event.preventDefault();
+    last.focus();
+  } else if (
+    !event.shiftKey &&
+    (active === last || !menuSheet.value.contains(active))
+  ) {
+    event.preventDefault();
+    first.focus();
+  }
+};
+
+useEventListener(document, 'keydown', event => {
+  if (!showMenu.value) return;
+  if (event.key === 'Escape') closeMenu();
+  if (event.key === 'Tab' && menuSheet.value) trapTab(event);
+});
+
 const runItem = item => {
   showMenu.value = false;
   item.run();
@@ -172,7 +218,8 @@ const runItem = item => {
 
 <template>
   <div
-    class="mobile-header flex h-14 w-full min-w-0 flex-shrink-0 items-center gap-1 border-b border-n-weak px-1"
+    class="mobile-header flex w-full min-w-0 flex-shrink-0 items-center gap-1 border-b border-n-weak px-1"
+    :class="keyboardOpen ? 'h-12' : 'h-14'"
   >
     <button
       v-if="showBackButton"
@@ -244,12 +291,13 @@ const runItem = item => {
       />
     </button>
     <button
+      ref="menuButton"
       type="button"
       class="header-button text-n-slate-11"
       data-test="header-menu"
       :aria-label="COPY.menu"
       :aria-expanded="showMenu"
-      @click="showMenu = true"
+      @click="openMenu"
     >
       <span class="i-lucide-more-vertical size-5" />
     </button>
@@ -274,9 +322,10 @@ const runItem = item => {
         v-if="showMenu"
         class="fixed inset-0 z-[9999] flex items-end bg-modal-backdrop-light dark:bg-modal-backdrop-dark"
         data-test="header-sheet"
-        @click.self="showMenu = false"
+        @click.self="closeMenu"
       >
         <div
+          ref="menuSheet"
           role="dialog"
           aria-modal="true"
           :aria-label="COPY.menu"

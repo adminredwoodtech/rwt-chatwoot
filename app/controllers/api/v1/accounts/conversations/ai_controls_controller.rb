@@ -17,6 +17,8 @@ class Api::V1::Accounts::Conversations::AiControlsController < Api::V1::Accounts
   def resume
     service.resume
     head :no_content
+  rescue Happsea::ConversationAiService::AiOff
+    render json: { code: 'AI_OFF' }, status: :conflict
   rescue Happsea::ConversationAiService::Unavailable
     head :bad_gateway
   end

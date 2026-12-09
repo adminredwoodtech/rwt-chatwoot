@@ -33,6 +33,13 @@ RSpec.describe Happsea::ConversationAiService do
     expect { service.status }.to raise_error(described_class::Unavailable)
   end
 
+  it 'tells apart the AI being switched off' do
+    stub_request(:post, "#{url}/resume").to_return(status: 409, body: '{"code":"AI_OFF"}')
+    expect { service.resume }.to raise_error(described_class::AiOff)
+    stub_request(:post, "#{url}/resume").to_return(status: 409, body: '{}')
+    expect { service.resume }.to raise_error(an_instance_of(described_class::Unavailable))
+  end
+
   it 'raises Unavailable when not configured' do
     ClimateControl.modify(HAPPSEA_BRIDGE_API_TOKEN: '') do
       expect { service.status }.to raise_error(described_class::Unavailable)
