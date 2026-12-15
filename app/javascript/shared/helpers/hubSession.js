@@ -24,12 +24,14 @@ export function notifyHub(type, details = {}) {
   window.parent.postMessage({ ...details, type, channel }, new URL(hub).origin);
 }
 
-let conversationOpen = false;
+let conversation = { open: false, conversationId: null };
 
-// The Hub hides its own bar while a conversation fills a phone screen.
-export function reportConversation(open) {
-  conversationOpen = open;
-  notifyHub('happsea:conversation', { open });
+// The Hub hides its own bar while a conversation fills a phone screen (`open`).
+// It also remembers the selected conversation, on any screen, so it can leave
+// this frame on the list while hidden and come back to it.
+export function reportConversation(open, conversationId = null) {
+  conversation = { open, conversationId };
+  notifyHub('happsea:conversation', conversation);
 }
 
 export function startHubSession() {
@@ -44,7 +46,9 @@ export function startHubSession() {
     ) {
       notifyHub('happsea:ready');
       // The Hub assumes none is open until told otherwise.
-      if (conversationOpen) reportConversation(true);
+      if (conversation.open || conversation.conversationId) {
+        notifyHub('happsea:conversation', conversation);
+      }
     }
   };
   window.addEventListener('message', listener);

@@ -81,9 +81,11 @@ export default {
         return true;
       }
     },
-    // HAPPSEA: a conversation is filling a phone screen.
-    isPhoneConversation() {
-      return this.isCompact && !!this.$route.params.conversation_id;
+    // HAPPSEA: what the Hub is told: the selected conversation, and whether it
+    // is filling a phone screen.
+    hubConversation() {
+      const conversationId = Number(this.$route.params.conversation_id) || null;
+      return { open: this.isCompact && !!conversationId, conversationId };
     },
     isSmallScreen() {
       return this.windowWidth < wootConstants.SMALL_SCREEN_BREAKPOINT;
@@ -107,9 +109,9 @@ export default {
     },
   },
   watch: {
-    isPhoneConversation: {
-      handler(open) {
-        reportConversation(open);
+    hubConversation: {
+      handler({ open, conversationId }) {
+        reportConversation(open, conversationId);
       },
       immediate: true,
     },

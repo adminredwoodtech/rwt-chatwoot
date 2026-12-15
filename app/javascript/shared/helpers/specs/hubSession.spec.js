@@ -1,4 +1,9 @@
-import { rememberHubChannel, notifyHub, startHubSession } from '../hubSession';
+import {
+  rememberHubChannel,
+  notifyHub,
+  startHubSession,
+  reportConversation,
+} from '../hubSession';
 
 describe('Hub session protocol', () => {
   const parent = { postMessage: vi.fn() };
@@ -45,5 +50,38 @@ describe('Hub session protocol', () => {
     stop();
     window.dispatchEvent(probe('https://hub.example.com'));
     expect(parent.postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the Hub which conversation is selected, and again when probed', () => {
+    const selected = {
+      type: 'happsea:conversation',
+      open: false,
+      conversationId: 42,
+      channel: null,
+    };
+    reportConversation(false, 42);
+    expect(parent.postMessage).toHaveBeenLastCalledWith(
+      selected,
+      'https://hub.example.com'
+    );
+    const stop = startHubSession();
+    parent.postMessage.mockClear();
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://hub.example.com',
+        source: parent,
+        data: { type: 'happsea:probe' },
+      })
+    );
+    expect(parent.postMessage).toHaveBeenCalledWith(
+      selected,
+      'https://hub.example.com'
+    );
+    stop();
+    reportConversation(false);
+    expect(parent.postMessage).toHaveBeenLastCalledWith(
+      { ...selected, conversationId: null },
+      'https://hub.example.com'
+    );
   });
 });
