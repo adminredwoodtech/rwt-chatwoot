@@ -1,6 +1,8 @@
 <script>
 import TemplatesPicker from './TemplatesPicker.vue';
 import WhatsAppTemplateReply from './WhatsAppTemplateReply.vue';
+import { humanizeTemplateName } from 'dashboard/helper/whatsappTemplateDisplay';
+
 export default {
   components: {
     TemplatesPicker,
@@ -14,6 +16,10 @@ export default {
     inboxId: {
       type: Number,
       default: undefined,
+    },
+    isWindowClosed: {
+      type: Boolean,
+      default: false,
     },
   },
   emits: ['onSend', 'cancel', 'update:show'],
@@ -34,7 +40,7 @@ export default {
     modalHeaderContent() {
       return this.selectedWaTemplate
         ? this.$t('WHATSAPP_TEMPLATES.MODAL.TEMPLATE_SELECTED_SUBTITLE', {
-            templateName: this.selectedWaTemplate.name,
+            templateName: humanizeTemplateName(this.selectedWaTemplate.name),
           })
         : this.$t('WHATSAPP_TEMPLATES.MODAL.SUBTITLE');
     },
@@ -59,15 +65,29 @@ export default {
 <template>
   <woot-modal v-model:show="localShow" :on-close="onClose" size="modal-big">
     <woot-modal-header
+      class="!px-4 !pt-6 sm:!px-8 sm:!pt-8"
       :header-title="$t('WHATSAPP_TEMPLATES.MODAL.TITLE')"
       :header-content="modalHeaderContent"
     />
-    <div class="row modal-content">
-      <TemplatesPicker
-        v-if="!selectedWaTemplate"
-        :inbox-id="inboxId"
-        @on-select="pickTemplate"
-      />
+    <div class="w-full p-4 sm:px-8 sm:py-6">
+      <template v-if="!selectedWaTemplate">
+        <p
+          v-if="isWindowClosed"
+          data-test-id="window-closed-banner"
+          role="status"
+          class="p-3 mb-3 text-sm rounded-lg bg-n-amber-3 text-n-amber-12 outline outline-1 outline-n-amber-6"
+        >
+          {{ $t('WHATSAPP_TEMPLATES.MODAL.WINDOW_CLOSED') }}
+        </p>
+        <p
+          v-else
+          data-test-id="window-open-hint"
+          class="mb-3 text-xs text-n-slate-11"
+        >
+          {{ $t('WHATSAPP_TEMPLATES.MODAL.WINDOW_OPEN') }}
+        </p>
+        <TemplatesPicker :inbox-id="inboxId" @on-select="pickTemplate" />
+      </template>
       <WhatsAppTemplateReply
         v-else
         :template="selectedWaTemplate"
@@ -77,9 +97,3 @@ export default {
     </div>
   </woot-modal>
 </template>
-
-<style scoped>
-.modal-content {
-  padding: 1.5625rem 2rem;
-}
-</style>

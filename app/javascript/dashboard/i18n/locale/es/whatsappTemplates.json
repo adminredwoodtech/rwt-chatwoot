@@ -1,47 +1,60 @@
 {
   "WHATSAPP_TEMPLATES": {
     "MODAL": {
-      "TITLE": "Plantillas de Whatsapp",
-      "SUBTITLE": "Seleccione la plantilla de Whatsapp que desea enviar",
-      "TEMPLATE_SELECTED_SUBTITLE": "Configure template: {templateName}"
+      "TITLE": "Plantillas de WhatsApp",
+      "SUBTITLE": "Elige el mensaje que quieres enviar al cliente",
+      "TEMPLATE_SELECTED_SUBTITLE": "Completa los datos para enviar: {templateName}",
+      "WINDOW_CLOSED": "Han pasado más de 24 horas desde el último mensaje del cliente. Por reglas de WhatsApp, solo puedes retomar la conversación con una de estas plantillas aprobadas.",
+      "WINDOW_OPEN": "Mensajes aprobados por WhatsApp para retomar un chat después de 24 horas o enviar recordatorios."
     },
     "PICKER": {
       "SEARCH_PLACEHOLDER": "Buscar plantillas",
       "NO_TEMPLATES_FOUND": "No se encontraron plantillas para",
-      "HEADER": "Header",
-      "BODY": "Body",
-      "FOOTER": "Footer",
-      "BUTTONS": "Buttons",
+      "HEADER": "Encabezado",
+      "BODY": "Mensaje",
+      "FOOTER": "Pie de mensaje",
+      "BUTTONS": "Botones",
       "CATEGORY": "Categoría",
-      "MEDIA_CONTENT": "Media Content",
-      "MEDIA_CONTENT_FALLBACK": "media content",
-      "NO_TEMPLATES_AVAILABLE": "No WhatsApp templates available. Click refresh to sync templates from WhatsApp.",
-      "REFRESH_BUTTON": "Refresh templates",
-      "REFRESH_SUCCESS": "Templates refresh initiated. It may take a couple of minutes to update.",
-      "REFRESH_ERROR": "Failed to refresh templates. Please try again.",
+      "MEDIA_CONTENT": "Adjunto: {format}",
+      "MEDIA_CONTENT_FALLBACK": "contenido multimedia",
+      "NO_TEMPLATES_AVAILABLE": "Aún no hay plantillas de WhatsApp. Actualiza para traerlas desde WhatsApp.",
+      "REFRESH_BUTTON": "Actualizar plantillas",
+      "REFRESH_SUCCESS": "Estamos actualizando las plantillas. Puede tardar un par de minutos.",
+      "REFRESH_ERROR": "No se pudieron actualizar las plantillas. Inténtalo de nuevo.",
       "LABELS": {
         "LANGUAGE": "Idioma",
         "TEMPLATE_BODY": "Cuerpo de plantilla",
         "CATEGORY": "Categoría"
-      }
+      },
+      "UPDATE_BUTTON": "Actualizar"
     },
     "PARSER": {
-      "VARIABLES_LABEL": "Variables",
+      "VARIABLES_LABEL": "Datos del mensaje",
       "LANGUAGE": "Idioma",
       "CATEGORY": "Categoría",
-      "VARIABLE_PLACEHOLDER": "Introduzca el valor de {variable}",
+      "VARIABLE_PLACEHOLDER": "Escribe: {variable}",
       "GO_BACK_LABEL": "Volver",
       "SEND_MESSAGE_LABEL": "Enviar mensaje",
-      "FORM_ERROR_MESSAGE": "Por favor, rellene todas las variables antes de enviar",
-      "MEDIA_HEADER_LABEL": "{type} Header",
-      "OTP_CODE": "Enter 4-8 digit OTP",
-      "EXPIRY_MINUTES": "Enter expiry minutes",
-      "BUTTON_PARAMETERS": "Button Parameters",
-      "BUTTON_LABEL": "Button {index}",
-      "COUPON_CODE": "Enter coupon code (max 15 chars)",
-      "MEDIA_URL_LABEL": "Enter {type} URL",
-      "DOCUMENT_NAME_PLACEHOLDER": "Enter document filename (e.g., Invoice_2025.pdf)",
-      "BUTTON_PARAMETER": "Enter button parameter"
+      "FORM_ERROR_MESSAGE": "Completa todos los datos antes de enviar",
+      "MEDIA_HEADER_LABEL": "Encabezado: {type}",
+      "OTP_CODE": "Escribe el código de 4 a 8 dígitos",
+      "EXPIRY_MINUTES": "Escribe los minutos de vencimiento",
+      "BUTTON_PARAMETERS": "Datos de los botones",
+      "BUTTON_LABEL": "Botón {index}",
+      "COUPON_CODE": "Escribe el código del cupón (máximo 15 caracteres)",
+      "MEDIA_URL_LABEL": "Pega el enlace ({type})",
+      "DOCUMENT_NAME_PLACEHOLDER": "Nombre del archivo (ej.: Factura_2025.pdf)",
+      "BUTTON_PARAMETER": "Escribe el dato del botón"
+    },
+    "CATEGORIES": {
+      "UTILITY": "Utilidad",
+      "MARKETING": "Marketing",
+      "AUTHENTICATION": "Autenticación"
+    },
+    "MEDIA_TYPES": {
+      "IMAGE": "Imagen",
+      "VIDEO": "Video",
+      "DOCUMENT": "Documento"
     }
   }
 }

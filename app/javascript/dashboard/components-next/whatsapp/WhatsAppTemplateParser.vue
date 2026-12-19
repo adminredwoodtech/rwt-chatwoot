@@ -14,6 +14,11 @@ import { requiredIf } from '@vuelidate/validators';
 import { useI18n } from 'vue-i18n';
 
 import Input from 'dashboard/components-next/input/Input.vue';
+import TemplateBodyPreview from './TemplateBodyPreview.vue';
+import {
+  humanizeTemplateName,
+  humanizeVariableName,
+} from 'dashboard/helper/whatsappTemplateDisplay';
 import {
   buildTemplateParameters,
   allKeysRequired,
@@ -39,16 +44,26 @@ const props = defineProps({
 
 const emit = defineEmits(['sendMessage', 'resetTemplate', 'back']);
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const processedParams = ref({});
 
-const languageLabel = computed(() => {
-  return `${t('WHATSAPP_TEMPLATES.PARSER.LANGUAGE')}: ${props.template.language || DEFAULT_LANGUAGE}`;
-});
+const templateTitle = computed(() => humanizeTemplateName(props.template.name));
 
-const categoryLabel = computed(() => {
-  return `${t('WHATSAPP_TEMPLATES.PARSER.CATEGORY')}: ${props.template.category || DEFAULT_CATEGORY}`;
+// Language only matters when it is not the team's own.
+const metaLabel = computed(() => {
+  const language = props.template.language || DEFAULT_LANGUAGE;
+  const category = props.template.category || DEFAULT_CATEGORY;
+  const categoryKey = `WHATSAPP_TEMPLATES.CATEGORIES.${category}`;
+
+  return [
+    te(categoryKey) ? t(categoryKey) : category,
+    language.toLowerCase().startsWith('es')
+      ? ''
+      : `${t('WHATSAPP_TEMPLATES.PARSER.LANGUAGE')}: ${language}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 });
 
 const headerComponent = computed(() => {
@@ -67,10 +82,11 @@ const hasMediaHeader = computed(() =>
   MEDIA_FORMATS.includes(headerComponent.value?.format)
 );
 
-const formatType = computed(() => {
-  const format = headerComponent.value?.format;
-  return format ? format.charAt(0) + format.slice(1).toLowerCase() : '';
-});
+const formatType = computed(() =>
+  hasMediaHeader.value
+    ? t(`WHATSAPP_TEMPLATES.MEDIA_TYPES.${headerComponent.value.format}`)
+    : ''
+);
 
 const isDocumentTemplate = computed(() => {
   return headerComponent.value?.format?.toLowerCase() === 'document';
@@ -191,36 +207,26 @@ defineExpose({
 
 <template>
   <div>
-    <div class="flex flex-col gap-4 p-4 mb-4 rounded-lg bg-n-alpha-black2">
-      <div class="flex justify-between items-center">
-        <h3 class="text-sm font-medium text-n-slate-12">
-          {{ template.name }}
-        </h3>
-        <span class="text-xs text-n-slate-11">
-          {{ languageLabel }}
-        </span>
+    <div class="mb-4">
+      <h3 class="mb-2 text-sm font-semibold break-words text-n-slate-12">
+        {{ templateTitle }}
+      </h3>
+      <div
+        data-test-id="template-preview"
+        class="px-3 py-2 max-w-full rounded-lg rounded-tl-none w-fit bg-n-alpha-2"
+      >
+        <TemplateBodyPreview :body="bodyText" :values="processedParams.body" />
       </div>
-
-      <div class="flex flex-col gap-2">
-        <div class="rounded-md">
-          <div class="text-sm whitespace-pre-wrap text-n-slate-12">
-            {{ renderedTemplate }}
-          </div>
-        </div>
-      </div>
-
-      <div class="text-xs text-n-slate-11">
-        {{ categoryLabel }}
-      </div>
+      <p class="mt-1 mb-0 text-xs text-n-slate-10">{{ metaLabel }}</p>
     </div>
 
     <div v-if="hasVariables || hasMediaHeader">
       <div v-if="hasMediaHeader" class="mb-4">
         <p class="mb-2.5 text-sm font-semibold">
           {{
-            $t('WHATSAPP_TEMPLATES.PARSER.MEDIA_HEADER_LABEL', {
+            t('WHATSAPP_TEMPLATES.PARSER.MEDIA_HEADER_LABEL', {
               type: formatType,
-            }) || `${formatType} Header`
+            })
           }}
         </p>
         <div class="flex items-center mb-2.5">
@@ -263,9 +269,10 @@ defineExpose({
             v-model="processedParams.body[key]"
             type="text"
             class="flex-1"
+            :label="humanizeVariableName(key)"
             :placeholder="
               t('WHATSAPP_TEMPLATES.PARSER.VARIABLE_PLACEHOLDER', {
-                variable: key,
+                variable: humanizeVariableName(key),
               })
             "
           />

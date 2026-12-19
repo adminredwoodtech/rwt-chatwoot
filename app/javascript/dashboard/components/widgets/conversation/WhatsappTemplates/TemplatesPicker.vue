@@ -7,7 +7,10 @@ import {
   MEDIA_FORMATS,
   findComponentByType,
 } from 'dashboard/helper/templateHelper';
+import { humanizeTemplateName } from 'dashboard/helper/whatsappTemplateDisplay';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import NextButton from 'dashboard/components-next/button/Button.vue';
+import TemplateBodyPreview from 'dashboard/components-next/whatsapp/TemplateBodyPreview.vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
@@ -29,11 +32,24 @@ const whatsAppTemplateMessages = useFunctionGetter(
   toRef(props, 'inboxId')
 );
 
-const filteredTemplateMessages = computed(() =>
-  whatsAppTemplateMessages.value.filter(template =>
-    template.name.toLowerCase().includes(query.value.toLowerCase())
-  )
-);
+// Accent- and case-insensitive, so "confirmacion" finds "Confirmación".
+const normalize = text =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+const filteredTemplateMessages = computed(() => {
+  const search = normalize(query.value.trim());
+
+  return whatsAppTemplateMessages.value.filter(template =>
+    [
+      humanizeTemplateName(template.name),
+      template.name,
+      findComponentByType(template, COMPONENT_TYPES.BODY)?.text || '',
+    ].some(text => normalize(text).includes(search))
+  );
+});
 
 const getTemplateBody = template => {
   return findComponentByType(template, COMPONENT_TYPES.BODY)?.text || '';
@@ -56,6 +72,9 @@ const hasMediaContent = template => {
   return header && MEDIA_FORMATS.includes(header.format);
 };
 
+const isOtherLanguage = template =>
+  !!template.language && !template.language.toLowerCase().startsWith('es');
+
 const refreshTemplates = async () => {
   isRefreshing.value = true;
   try {
@@ -70,23 +89,25 @@ const refreshTemplates = async () => {
 </script>
 
 <template>
-  <div class="w-full">
+  <div class="w-full min-w-0">
     <div class="flex gap-2 mb-2.5">
       <div
-        class="flex flex-1 gap-1 items-center px-2.5 py-0 rounded-lg bg-n-alpha-black2 outline outline-1 outline-n-weak hover:outline-n-slate-6 dark:hover:outline-n-slate-6 focus-within:outline-n-brand dark:focus-within:outline-n-brand"
+        class="flex flex-1 gap-1 items-center px-2.5 py-0 min-w-0 rounded-lg bg-n-alpha-black2 outline outline-1 outline-n-weak hover:outline-n-slate-6 dark:hover:outline-n-slate-6 focus-within:outline-n-brand dark:focus-within:outline-n-brand"
       >
         <fluent-icon icon="search" class="text-n-slate-12" size="16" />
         <input
           v-model="query"
           type="search"
           :placeholder="t('WHATSAPP_TEMPLATES.PICKER.SEARCH_PLACEHOLDER')"
-          class="reset-base w-full h-9 bg-transparent text-n-slate-12 !text-sm !outline-0"
+          class="reset-base w-full h-11 bg-transparent text-n-slate-12 !text-sm !outline-0 !mb-0"
         />
       </div>
       <button
+        type="button"
         :disabled="isRefreshing"
-        class="flex justify-center items-center w-9 h-9 rounded-lg bg-n-alpha-black2 outline outline-1 outline-n-weak hover:outline-n-slate-6 dark:hover:outline-n-slate-6 hover:bg-n-alpha-2 dark:hover:bg-n-solid-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="flex flex-shrink-0 justify-center items-center w-11 h-11 rounded-lg bg-n-alpha-black2 outline outline-1 outline-n-weak hover:outline-n-slate-6 dark:hover:outline-n-slate-6 hover:bg-n-alpha-2 dark:hover:bg-n-solid-2 disabled:opacity-50 disabled:cursor-not-allowed"
         :title="t('WHATSAPP_TEMPLATES.PICKER.REFRESH_BUTTON')"
+        :aria-label="t('WHATSAPP_TEMPLATES.PICKER.REFRESH_BUTTON')"
         @click="refreshTemplates"
       >
         <Icon
@@ -96,117 +117,107 @@ const refreshTemplates = async () => {
         />
       </button>
     </div>
-    <div
-      class="bg-n-background outline-n-container outline outline-1 rounded-lg max-h-[18.75rem] overflow-y-auto p-2.5"
-    >
-      <div v-for="(template, i) in filteredTemplateMessages" :key="template.id">
-        <button
-          class="block p-2.5 w-full text-left rounded-lg cursor-pointer hover:bg-n-alpha-2 dark:hover:bg-n-solid-2"
-          @click="emit('onSelect', template)"
-        >
-          <div>
-            <div class="flex justify-between items-center mb-2.5">
-              <p class="text-sm">
-                {{ template.name }}
-              </p>
-              <span
-                class="inline-block px-2 py-1 text-xs leading-none rounded-lg cursor-default bg-n-slate-3 text-n-slate-12"
-              >
-                {{ t('WHATSAPP_TEMPLATES.PICKER.LABELS.LANGUAGE') }}:
-                {{ template.language }}
-              </span>
-            </div>
-            <!-- Header -->
-            <div v-if="getTemplateHeader(template)" class="mb-3">
-              <p class="text-xs font-medium text-n-slate-11">
-                {{ t('WHATSAPP_TEMPLATES.PICKER.HEADER') || 'HEADER' }}
-              </p>
-              <div
-                v-if="getTemplateHeader(template).format === 'TEXT'"
-                class="text-sm label-body"
-              >
-                {{ getTemplateHeader(template).text }}
-              </div>
-              <div
-                v-else-if="hasMediaContent(template)"
-                class="text-sm italic text-n-slate-11"
-              >
-                {{
-                  t('WHATSAPP_TEMPLATES.PICKER.MEDIA_CONTENT', {
-                    format: getTemplateHeader(template).format,
-                  }) ||
-                  `${getTemplateHeader(template).format} ${t('WHATSAPP_TEMPLATES.PICKER.MEDIA_CONTENT_FALLBACK')}`
-                }}
-              </div>
-            </div>
+    <div class="max-h-[60vh] overflow-y-auto p-px">
+      <ul class="flex flex-col gap-2 m-0 list-none">
+        <li v-for="template in filteredTemplateMessages" :key="template.id">
+          <button
+            type="button"
+            data-test-id="template-card"
+            class="block p-3 w-full text-left rounded-xl cursor-pointer outline outline-1 -outline-offset-1 outline-n-weak bg-n-background hover:bg-n-alpha-2 dark:hover:bg-n-solid-2 focus-visible:outline-n-brand"
+            @click="emit('onSelect', template)"
+          >
+            <span
+              data-test-id="template-title"
+              class="block mb-2 text-sm font-semibold break-words text-n-slate-12"
+            >
+              {{ humanizeTemplateName(template.name) }}
+            </span>
 
-            <!-- Body -->
-            <div>
-              <p class="text-xs font-medium text-n-slate-11">
-                {{ t('WHATSAPP_TEMPLATES.PICKER.BODY') || 'BODY' }}
-              </p>
-              <p class="text-sm label-body">{{ getTemplateBody(template) }}</p>
-            </div>
+            <div
+              class="px-3 py-2 rounded-lg rounded-tl-none w-fit max-w-full bg-n-alpha-2"
+            >
+              <template v-if="getTemplateHeader(template)">
+                <TemplateBodyPreview
+                  v-if="getTemplateHeader(template).format === 'TEXT'"
+                  :body="getTemplateHeader(template).text"
+                  class="mb-1 font-semibold"
+                />
+                <p
+                  v-else-if="hasMediaContent(template)"
+                  class="mb-1 text-xs italic text-n-slate-11"
+                >
+                  {{
+                    t('WHATSAPP_TEMPLATES.PICKER.MEDIA_CONTENT', {
+                      format: t(
+                        `WHATSAPP_TEMPLATES.MEDIA_TYPES.${getTemplateHeader(template).format}`
+                      ),
+                    })
+                  }}
+                </p>
+              </template>
 
-            <!-- Footer -->
-            <div v-if="getTemplateFooter(template)" class="mt-3">
-              <p class="text-xs font-medium text-n-slate-11">
-                {{ t('WHATSAPP_TEMPLATES.PICKER.FOOTER') || 'FOOTER' }}
-              </p>
-              <p class="text-sm label-body">
+              <TemplateBodyPreview :body="getTemplateBody(template)" />
+
+              <p
+                v-if="getTemplateFooter(template)"
+                class="mt-1 mb-0 text-xs break-words text-n-slate-11"
+              >
                 {{ getTemplateFooter(template).text }}
               </p>
             </div>
 
-            <!-- Buttons -->
-            <div v-if="getTemplateButtons(template)" class="mt-3">
-              <p class="text-xs font-medium text-n-slate-11">
-                {{ t('WHATSAPP_TEMPLATES.PICKER.BUTTONS') || 'BUTTONS' }}
-              </p>
-              <div class="flex flex-wrap gap-1 mt-1">
-                <span
-                  v-for="button in getTemplateButtons(template).buttons"
-                  :key="button.text"
-                  class="px-2 py-1 text-xs rounded bg-n-slate-3 text-n-slate-12"
-                >
-                  {{ button.text }}
-                </span>
-              </div>
+            <div
+              v-if="getTemplateButtons(template)"
+              class="flex flex-wrap gap-1 mt-2"
+            >
+              <span
+                v-for="button in getTemplateButtons(template).buttons"
+                :key="button.text"
+                class="px-2 py-1 text-xs rounded-lg outline outline-1 -outline-offset-1 outline-n-weak text-n-blue-11"
+              >
+                {{ button.text }}
+              </span>
             </div>
 
-            <div class="mt-3">
-              <p class="text-xs font-medium text-n-slate-11">
-                {{ t('WHATSAPP_TEMPLATES.PICKER.CATEGORY') || 'CATEGORY' }}
-              </p>
-              <p class="text-sm">{{ template.category }}</p>
-            </div>
-          </div>
-        </button>
-        <hr
-          v-if="i != filteredTemplateMessages.length - 1"
-          :key="`hr-${i}`"
-          class="border-b border-solid border-n-weak my-2.5 mx-auto max-w-[95%]"
-        />
-      </div>
+            <span
+              v-if="isOtherLanguage(template)"
+              class="block mt-2 text-xs text-n-slate-10"
+            >
+              {{
+                [
+                  t('WHATSAPP_TEMPLATES.PICKER.LABELS.LANGUAGE'),
+                  template.language,
+                ].join(': ')
+              }}
+            </span>
+          </button>
+        </li>
+      </ul>
       <div v-if="!filteredTemplateMessages.length" class="py-8 text-center">
-        <div v-if="query && whatsAppTemplateMessages.length">
-          <p>
-            {{ t('WHATSAPP_TEMPLATES.PICKER.NO_TEMPLATES_FOUND') }}
-            <strong>{{ query }}</strong>
-          </p>
-        </div>
-        <div v-else-if="!whatsAppTemplateMessages.length" class="space-y-4">
-          <p class="text-n-slate-11">
+        <p
+          v-if="query && whatsAppTemplateMessages.length"
+          class="text-n-slate-11"
+        >
+          {{ t('WHATSAPP_TEMPLATES.PICKER.NO_TEMPLATES_FOUND') }}
+          <strong>{{ query }}</strong>
+        </p>
+        <div
+          v-else-if="!whatsAppTemplateMessages.length"
+          class="flex flex-col gap-3 items-center"
+        >
+          <p class="mb-0 text-sm text-n-slate-11">
             {{ t('WHATSAPP_TEMPLATES.PICKER.NO_TEMPLATES_AVAILABLE') }}
           </p>
+          <NextButton
+            type="button"
+            icon="i-lucide-refresh-ccw"
+            :label="t('WHATSAPP_TEMPLATES.PICKER.UPDATE_BUTTON')"
+            :is-loading="isRefreshing"
+            :disabled="isRefreshing"
+            @click="refreshTemplates"
+          />
         </div>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-.label-body {
-  font-family: monospace;
-}
-</style>
